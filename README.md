@@ -1,10 +1,10 @@
-# 云巢智协 CloudNest v2.5.1 · 云AI江湖 · 本地多 AI 武林大会
+# 云巢智协 CloudNest v2.6.0 · 云AI江湖 · 本地多 AI 武林大会
 
 **云巢智协（CloudNest）是「云AI江湖」的本地多 AI 圆桌程序**：在同一个输入框里写一个问题，同时发给 **豆包、腾讯元宝、通义千问、DeepSeek** 四个默认站（Kimi 可随时勾选加入）的网页版 AI，各开一个标签页并发提问、自动抓下回答，汇总成可对比的 Markdown / HTML 报告；全程复用你本人的网页登录态，用专用 Edge，**不装扩展、不调 API、不额外花钱**。一轮四站并发通常 **30–60 秒**。
 
 > 开源仓库：<https://github.com/yunyouwuhan-cmyk/cloudnest> —— 打开后点右上角绿色 **Code → Download ZIP** 即可下载（本机若 github.com 打不开，换能访问 GitHub 的网络下载）。
 
-当前版本 **v2.5.1**（2026-12-30）。v1 的“四站并发提问”保留；v2 新增：工作台、追问/补跑、批量与模板、来源收集、黄金题回归、历史/看板/导出/清理、逐站体检与失败现场、结果 v2 结构（含阶段耗时与结束原因）；v2.1 新增：**协同收敛（converge 三阶段圆桌）**、**自动裁决报告（共识/分歧/质量评分）**、**快问（--fast）**、**失败现场截图（<site>.fail.png）**、**体检自愈指引**、**验证码/风控秒级快速失败**；v2.2 新增：**converge 全程实时回显（逐站完成即打印，不再静默）**、**默认队伍调整（Kimi 退出默认，可随时勾选）**、**工作台站点管理（新增/移除/启停站点）**；v2.3 新增：**工作台界面换肤「现代国潮武侠插画风」**（白底墨字、朱砂红主色、玄青/鎏金/竹青辅色、手绘毛笔 SVG、零外链图片；江湖话术：门派 / 开坛论剑 / 华山论剑 / 江湖录 / 请教 / 再问 / 快剑 / 再战；功能、DOM id 与 API 不变）；v2.4 新增：**更名「云巢智协（CloudNest）」、定位「云AI江湖」**（界面/文档/命令/目录/快捷方式/技能统一换名），**修复华山论剑/提问进行中误报“这一轮没有生成结果”**（轮次 id 与目录名跨秒不一致，现自动对齐，刷新页面可恢复进行中轮次），**站点可增删后测试自适应**；v2.5 新增：**检查新版本（`python cloudnest.py update-check`；工作台顶栏版本胶囊 + 启动自动检查 + 底部「发现新版本」提示条 + 「复制升级指令」）**、**一键升级脚本 `升级.ps1`**（覆盖程序文件、保留 `profile/` 与 `out/`、装依赖→验版本→跑自测）；v2.5.1 新增：**非官方声明与使用须知**（README 专节、工作台页脚、分享文档），明确仅限个人学习研究、不绕过登录/验证码、与各平台无关联。
+当前版本 **v2.6.0**（2026-12-30）。v1 的“四站并发提问”保留；v2 新增：工作台、追问/补跑、批量与模板、来源收集、黄金题回归、历史/看板/导出/清理、逐站体检与失败现场、结果 v2 结构（含阶段耗时与结束原因）；v2.1 新增：**协同收敛（converge 三阶段圆桌）**、**自动裁决报告（共识/分歧/质量评分）**、**快问（--fast）**、**失败现场截图（<site>.fail.png）**、**体检自愈指引**、**验证码/风控秒级快速失败**；v2.2 新增：**converge 全程实时回显（逐站完成即打印，不再静默）**、**默认队伍调整（Kimi 退出默认，可随时勾选）**、**工作台站点管理（新增/移除/启停站点）**；v2.3 新增：**工作台界面换肤「现代国潮武侠插画风」**（白底墨字、朱砂红主色、玄青/鎏金/竹青辅色、手绘毛笔 SVG、零外链图片；江湖话术：门派 / 开坛论剑 / 华山论剑 / 江湖录 / 请教 / 再问 / 快剑 / 再战；功能、DOM id 与 API 不变）；v2.4 新增：**更名「云巢智协（CloudNest）」、定位「云AI江湖」**（界面/文档/命令/目录/快捷方式/技能统一换名），**修复华山论剑/提问进行中误报“这一轮没有生成结果”**（轮次 id 与目录名跨秒不一致，现自动对齐，刷新页面可恢复进行中轮次），**站点可增删后测试自适应**；v2.5 新增：**检查新版本（`python cloudnest.py update-check`；工作台顶栏版本胶囊 + 启动自动检查 + 底部「发现新版本」提示条 + 「复制升级指令」）**、**一键升级脚本 `升级.ps1`**（覆盖程序文件、保留 `profile/` 与 `out/`、装依赖→验版本→跑自测）；v2.5.1 新增：**非官方声明与使用须知**（README 专节、工作台页脚、分享文档），明确仅限个人学习研究、不绕过登录/验证码、与各平台无关联；v2.6 新增：**手机端第一阶段**——手机遥控器（`--host` 局域网监听 + 访问口令）、顶栏「手机连接」二维码弹窗、手机快问页 `/m`、一轮结束推送（Bark / ntfy / Webhook，可「测试推送」）、PWA 图标与离线壳；**修复多标签并发输入框误判超时（ready_timeout）**（`wait_ready` 改为显式可见性轮询，不再依赖后台标签渲染循环）。
 
 > 红线先说：**只人工低频使用，一次一轮；遇验证码或登录失效立即停；profile 等同密码不外传；out 里的提问与回答是隐私。** 详见[数据与账号安全](#数据与账号安全)；**使用须知见[非官方声明与使用须知](#非官方声明与使用须知)**。
 
@@ -20,8 +20,9 @@
    > 不需要 `playwright install`：程序不下载浏览器，直接用 CDP 驱动系统自带的 Edge。
 3. 启动工作台：双击 `启动云巢智协.bat`（自动找 Python；首次运行会自动补装缺少的依赖），或在项目目录执行 `python workbench.py`。
 4. 首次登录：按窗口提示在专用 Edge 里逐个登录豆包 / 腾讯元宝 / 通义千问 / DeepSeek（扫码或手机号，一次即可，登录态保存在本机 `profile/`）。登录完就能在工作台一键“开坛论剑”。
-5. **以后升级（v2.5 起）**：
-   - 工作台启动时会自动静默检查新版本：顶栏版本胶囊显示当前版本（如 `v2.5.1`），发现新版本时底部弹提示条“发现新版本 vX.Y.Z”，点「复制升级指令」发给 DSH，或照下面手动升级；不想看就点「知道了」。
+5. **手机访问（可选，v2.6）**：双击 `启动云巢智协-手机访问.bat`（等价于 `python workbench.py --host 0.0.0.0`，监听局域网并随机生成访问口令；`--token 你的口令` 可固定）。工作台顶栏点「手机连接」会显示二维码、手机访问地址与口令；手机连同一个 WiFi 后扫码打开手机快问页 `/m`，一轮结束点报告链接看完整结果。需要推送就在项目目录把 `push_config.example.json` 复制为 `push_config.json` 并填 Bark / ntfy / Webhook 任一种（该文件不进仓库）。平时不用手机访问就照旧双击 `启动云巢智协.bat`（只监听本机）。
+6. **以后升级（v2.5 起）**：
+   - 工作台启动时会自动静默检查新版本：顶栏版本胶囊显示当前版本（如 `v2.6.0`），发现新版本时底部弹提示条“发现新版本 vX.Y.Z”，点「复制升级指令」发给 DSH，或照下面手动升级；不想看就点「知道了」。
    - 或命令行：`python cloudnest.py update-check`（退出码：0=已是最新，3=有新版本，2=检查失败）。
    - 升级步骤：下载新版 ZIP 并解压，在**新版解压目录**里运行（先关掉工作台黑窗；`-Dest` 换成你的安装目录）：
      ```powershell
@@ -57,13 +58,14 @@ python -u cloudnest.py run --question "地理科学的学科价值体现在哪�
 
 ## 工作台说明
 
-- **启动**：双击 `启动云巢智协.bat`（自带找 Python、显示地址、出错时暂停等按键，参数会原样转给 `workbench.py`），或 `cd` 到项目目录后 `python workbench.py`。服务只监听 `127.0.0.1`，不对外暴露；默认端口 8765，被占用自动顺延（最多试到 8794）。启动后自动用 Edge 的 app 窗口打开页面（没有 Edge 时用默认浏览器）；`--port 9000` 可换端口，`--no-browser` 不自动开窗（调试用）。工作台窗口只是本地页面，和提问用的专用 Edge 是两个独立实例。
+- **启动**：双击 `启动云巢智协.bat`（自带找 Python、显示地址、出错时暂停等按键，参数会原样转给 `workbench.py`），或 `cd` 到项目目录后 `python workbench.py`。服务只监听 `127.0.0.1`，不对外暴露；默认端口 8765，被占用自动顺延（最多试到 8794）。启动后自动用 Edge 的 app 窗口打开页面（没有 Edge 时用默认浏览器）；`--port 9000` 可换端口，`--no-browser` 不自动开窗（调试用）；`--host 0.0.0.0` 监听局域网给手机用（默认只监听 127.0.0.1），非本机访问一律要口令（`--token 自定义口令`，缺省随机 6 位），页面/接口支持 `?k=口令`、请求头 `X-Auth-Token` 与登录后的 Cookie。工作台窗口只是本地页面，和提问用的专用 Edge 是两个独立实例。
 - **界面**：现代国潮武侠插画风——白底不黄（纯白到极浅灰白 + 远山雾气），墨黑字 + 朱砂红主色，玄青/鎏金/竹青辅色；标题楷体/行楷，手绘毛笔 SVG 内联（毛笔、印章、远山、剑气、飞鹤、竹影、卷轴等，零外链图片、无 emoji）。品牌“云巢智协 · 云AI江湖 · 多AI武林大会”。
   - 左栏：江湖录——历史会谈可搜索、刷新，点开旧结果；顶部“+ 新一轮”。
   - 主区上方：“江湖门派”卡片（每站一张：站点名、状态点、阶段、用时、字数、登录态；生成中有呼吸/波动动画），配江湖插画场景。
   - 中部：大输入框 + “上阵门派”多选 chips（显示每站登录态）+ 模式（请教 / 再问 / 华山论剑）+ 快剑开关 + 模板选择 + 标签 + “带来源”开关 + “开坛论剑”主按钮（`Ctrl+Enter`）。
   - 下方：结果区——总览指标、门派标签页、速览/相似度/共识分歧、来源、原对话链接，以及导出 HTML、导出 zip、复制 Markdown、独立报告、重新提问；有失败门派时出现“再战失败门派”，失败站有 `<site>.fail.png` 现场截图。
 - **站点管理**：顶栏齿轮按钮打开“站点管理”弹窗——每个站一行（名称/网址/开关/删除，未校准站有“未校准”徽标），开关即启用/停用默认上阵门派，底部表单可新增站点（id/名称/网址）。新增站先以“未校准”停用状态入库，在浏览器登录并校准（`cloudnest.py probe`/改 `sites.json` 选择器）后手动打开。增删停用都实时写回 `sites.json`（原子写）。
+- **手机连接 / 手机快问（v2.6）**：顶栏点「手机连接」弹出二维码（内容即手机快问地址）、口令、手机/本机访问地址，可一键复制或「测试推送」；手机快问页 `/m` 复用同一套引擎：选上阵门派、快剑开关、提交后看实时进度，完成后给出报告链接（跳工作台对应轮次，口令随链接带走，手机可直接看结果）。一轮结束（提问/收敛/补跑）会推送到已配置的 Bark / ntfy / Webhook；内容含轮次名、问题、成功/失败站数、耗时、结果链接，不含答案正文。推送只是提醒，失败不影响本轮结果。
 - **追问**：在结果区点开某一轮，模式切到“再问”再输入（`mode=followup`），沿用上一轮各站对话、只取新回答；失败站点给出原因。
 - **补跑**：对某轮里非 `ok` 的站点重新提问——界面点“再战失败门派”，或命令行 `cloudnest.py retry <轮次目录>`；成功站的原文与耗时保留，重问结果合并写回原目录（不新建轮次）。各站都成功时按钮不出现/提示无需重试。
 - **历史 / 导出**：点开历史查看旧结果；导出 HTML / zip（zip 打到该轮目录的 `export/<目录名>.zip`，含 result.json/md/html 与已有截图）、“复制 Markdown”把当前结果 Markdown 复制到剪贴板、“独立报告”在系统浏览器打开该轮 `result.html`。
@@ -93,7 +95,7 @@ python -u cloudnest.py run --question "地理科学的学科价值体现在哪�
 | `board` | 生成历史看板 `out/board.html`（时间/问题/成功数/耗时/标签/链接） | `python cloudnest.py board` |
 | `eval` | 跑黄金题回归（默认 `eval/黄金题.md`），输出到 `out/<时间>-eval/`，并写 `summary.md`/`summary.json` | `python cloudnest.py eval --limit 2` |
 | `clean` | 清理超过 N 天的 `out/` 目录；默认只预览，`--yes` 才真删 | `python cloudnest.py clean --days 30 --dry-run` |
-| `version` | 打印版本号（`云巢智协 CloudNest v2.5.1（schema 2）`）；`--version` 同效 | `python cloudnest.py version` |
+| `version` | 打印版本号（`云巢智协 CloudNest v2.6.0（schema 2）`）；`--version` 同效 | `python cloudnest.py version` |
 | `update-check` | 检查 GitHub 上有没有新版本（对比仓库里的 `VERSION`）；`--json` 输出 JSON；退出码 0=已是最新 / 3=有新版本 / 2=检查失败 | `python cloudnest.py update-check` |
 
 补充：
@@ -189,11 +191,11 @@ python -u cloudnest.py converge --question "……" --skip-critique       # 跳�
 
 ## result.json v2 字段
 
-结果结构以 `result.json` 为唯一真相（`schema_version: 2`；`hive_version` 当前为 `2.5.1`）。
+结果结构以 `result.json` 为唯一真相（`schema_version: 2`；`hive_version` 当前为 `2.6.0`）。
 
 | 字段 | 说明 |
 |---|---|
-| `hive_version` / `schema_version` | `2.5.1` / `2` |
+| `hive_version` / `schema_version` | `2.6.0` / `2` |
 | `time` | 本轮开始时间；`retried_at` 为补跑时间（未补跑为 `null`） |
 | `total_elapsed` | 整轮墙钟耗时（秒） |
 | `question` / `raw_question` | 实际提问文本 / 用户原题（模板展开前） |
@@ -303,6 +305,7 @@ python -u cloudnest.py converge --question "……" --skip-critique       # 跳�
   4. `profile/` 不进备份/git/网盘、不外传；`out/` 里敏感题不外传。
   5. 脚本只做启发式统计（共识/分歧/评分），**不是 AI 裁判**；报告里的判断由会话 agent 归纳并标注，不冒充各 AI 原话。
   6. 不做静默后台常驻：工作台/脚本由你手动启动，用完关闭。
+- **手机访问（v2.6）**：默认只监听 `127.0.0.1`；用「手机访问」bat/`--host 0.0.0.0` 时，所有页面与接口（除 `/api/ping`）都要口令（`?k=`、`X-Auth-Token` 或 Cookie），口令随机 6 位、可用 `--token` 固定；只在可信 WiFi 下开启，公共 WiFi 用完关黑窗、换口令。`push_config.json` 含推送密钥：别上传/别外传（已在 `.gitignore` 与发布排除清单里）。
 - 登录状态失效、被页面风控拦住（`blocked`）时脚本会停下并提示；按提示在专用 Edge 里人工处理后重试，不要反复撞。
 
 ## 目录结构
@@ -310,16 +313,22 @@ python -u cloudnest.py converge --question "……" --skip-critique       # 跳�
 ```
 CloudNest\
 ├── cloudnest.py               核心 CLI：status / login / check / probe / run / converge / retry / followup / history / export / board / eval / clean / update-check / version
-├── VERSION                    当前版本号（一行，如 2.5.1；`update-check` 拿它和 GitHub 上的同名文件对比）
+├── VERSION                    当前版本号（一行，如 2.6.0；`update-check` 拿它和 GitHub 上的同名文件对比）
 ├── 升级.ps1                   一键升级脚本（把新版程序文件覆盖到安装目录，保留 profile/ 与 out/，装依赖→验版本→自测）
 ├── sites.json                 站点配置（选择器、clean_prefix/clean_cut、captcha_sel 验证码检测、calibrated_at）
 ├── browser_launch.py          拉起专用 Edge（调试端口 9222，profile 在项目目录/profile）
 ├── report.py                  报告渲染/速览/共识分歧评分/历史/看板/导出（纯标准库，不 import cloudnest）
-├── workbench.py               工作台后端（stdlib http.server，127.0.0.1:8765，含 /api/converge）
-├── ui/index.html              工作台前端（单页，内联样式/脚本）
-├── 启动云巢智协.bat            双击启动工作台（自动找 Python、首次自动装依赖）
-├── requirements.txt           唯一第三方依赖：playwright
-├── tests/                     离线单测（test_cloudnest.py / test_converge.py / test_report.py / test_workbench.py + fixtures/），共 293 个，不联网
+├── workbench.py               工作台后端（stdlib http.server，默认 127.0.0.1:8765；/api/converge、手机端 /m 与 /api/connect、口令认证、推送、站点管理）
+├── ui/index.html              工作台前端（单页，内联样式/脚本；含「手机连接」弹窗）
+├── ui/m.html                  手机快问页（/m：选门派→提交→进度→报告链接）
+├── ui/manifest.webmanifest    PWA 清单（手机“添加到主屏幕”用）
+├── ui/sw.js                   离线壳 Service Worker（只缓存静态壳，API 不缓存）
+├── ui/icon-192.png / icon-512.png / apple-touch-icon.png   应用图标（非外链素材）
+├── 启动云巢智协.bat            双击启动工作台（自动找 Python、首次自动装依赖；只监听本机）
+├── 启动云巢智协-手机访问.bat    双击启动工作台并监听局域网（--host 0.0.0.0，供手机访问）
+├── push_config.example.json   推送配置示例（复制为 push_config.json 填 Bark/ntfy/Webhook；后者不入库）
+├── requirements.txt           第三方依赖：playwright + qrcode（手机连接二维码）
+├── tests/                     离线单测（test_cloudnest.py / test_converge.py / test_report.py / test_workbench.py + fixtures/），共 318 个，不联网
 ├── publish_github.py          维护者用：发布到 GitHub（自动发现公开文件、校验敏感内容、按镜像树提交并校验 ZIP；运行程序不需要它）
 ├── eval/黄金题.md              黄金题回归题目（12 题，每行一题；`#` 行与 `<!-- -->` 注释行跳过）
 ├── templates/多AI交叉验证.md    提问模板
@@ -336,7 +345,10 @@ CloudNest\
 - 单轮五站约 30–60 秒；慢站会拖长到超时（默认 180 秒）或记 `incomplete`。
 - 仅 Windows 11 + 本机 Edge + Python 3.12 + playwright 环境验证；专用 Edge 仅本机使用。
 - 站点改版会失效：表现为超时/空回答，需按“站点选择器与维护”重新校准。
-- 工作台是本地单机工具，不做多用户/远程访问；不保证并发多轮（单 run 锁）。
+- 工作台默认只监听本机；手机访问需显式用 `启动云巢智协-手机访问.bat`/`--host 0.0.0.0`（局域网或 Tailscale），电脑要开机联网；断网/关黑窗手机即不可用。
+- 手机端 v2.6 是「遥控器 + 快问」：登录、站点管理、站点校准等仍需在电脑上操作；手机快问一次一题，暂不提供站点管理/追问/批量。
+- 推送需自备 Bark（iOS）/ ntfy / Webhook 之一；Webhook 会收到本轮标题、问题摘要、链接（不含答案正文）；推送失败不影响本轮结果。
+- 跨公网直接用（端口映射/公网 IP）不在支持范围：建议 Tailscale 组网或只在可信局域网使用，并保持口令开启。
 - 工作台点“停止”会结束整轮子进程：不生成 `result.json`，该轮不计入历史/看板；已完成站的 `<site>.json` 与 `progress.json` 留在 `out/<run>/`，但无法对半截轮次 `retry`（补跑需要已有 `result.json`）。
 - 工作台一次只跑一轮（同一时刻一个 run；再点会提示等这一轮结束）；批量与 `eval` 在命令行跑，工作台一次问一题。
 - DeepSeek 默认启用、已校准；Kimi 默认不参与（`--sites kimi` 可加入，见上）。
@@ -355,6 +367,9 @@ CloudNest\
 | 超时但已有半截答案 | 状态 `incomplete`、`truncated=true`；可加大 `--timeout`，或之后 `retry` 补跑该轮（只重问非 ok 站）。 |
 | 追问没抓到新回答 | 看 `end_reason=baseline_timeout`；可检查该站对话是否还在、加大超时，或改用普通 `run` 重新提问。 |
 | 端口 8765 被占用 | 工作台自动在 8765–8794 里顺延到可用端口，用打印出的地址；也可 `--port 9000` 或关掉旧工作台。 |
+| 手机扫码打不开 / 一直转圈 | 确认手机与电脑在同一 WiFi（或都用 Tailscale）；Windows 防火墙弹窗要允许“专用网络”；地址里的端口以黑窗/弹窗显示为准；手机页需带口令（`?k=…`）。 |
+| 手机页提示“需要访问口令” | 用弹窗里的手机地址扫码，或手输 `--token` 口令；口令每次启动随机，固定口令用 `--token 你的口令`。 |
+| 收不到推送 | 检查 `push_config.json` 是否填了至少一种渠道（Bark key / ntfy topic / webhook_url）；在「手机连接」弹窗点「测试推送」看提示；Bark 需允许通知。 |
 | 工作台黑窗 | 黑窗是服务本体，别关；用完 `Ctrl+C` 或关窗退出。黑窗关闭后页面不可用。 |
 | 并行/重复启动 run 报错 | 已有 run 在跑（`.run.lock`）；等它结束。若上次异常退出留下陈旧锁，请确认没有 run 在运行后再删 `.run.lock`（pid 不存活的锁会自动清）。 |
 | 工作台里结果不刷新 | 确认黑窗有日志、`out/<run>/progress.json` 在更新；刷新页面（v2.4 起会自动接回进行中的那一轮）或点“重新检查”；旧轮次 id 跨秒不一致（`<ts>-converge` vs `<ts+1>-converge`）也能对上。 |
@@ -409,6 +424,13 @@ CloudNest\
 - 更名与定位：蜂巢 → **云巢智协（CloudNest）**，定位「云AI江湖」；CLI `cloudnest.py`、启动器 `启动云巢智协.bat` 统一换名；版本 **2.4.0**（JSON 旧字段 `hive_version` 保留兼容）。
 - 修复 19:11 实测问题（华山论剑进行中，结果区误报「这一轮没能完成 / 这一轮没有生成结果」）：根因＝工作台按发起时刻生成轮次 id `<ts>-converge`，converge 子进程按开跑时刻自建目录，跨秒时 id≠目录 → 轮询 404 → 误报。修复：`converge --out` + 工作台传 `--out=<预期目录>`；`resolve_dir` / `/api/progress` / `/api/runs` 对历史 id 跨秒（±2s）与目录名容错；界面新增「华山论剑进行中 / 正在生成…」阶段、「停止」「重新检查」，刷新或重开页面自动接回进行中的轮次。
 - 验收（真工作台 8769，数据在 `out/`）：①快问 3 站 32.2s 全成功，对局中途打开页面显示「进行中」、无错误面板，完成后出结果；②华山论剑（豆包/通义/DeepSeek，`--fast`）**1 分 27 秒** 3/3 成功，返回 id 与目录名一致（`20261230-192947-converge`），中途刷新页面自动接回、终稿/评审齐全（`_rounds/`、`critiques.json`、`final.json`、`result.json/md`）；③单测 **277/277**（converge 78、workbench 60、cloudnest 55、report 84）、`py_compile` 四文件 OK、UI 内联脚本 `node --check` OK；改名残留 grep 干净。
+
+**v2.6（2026-12-30）**
+
+- 手机端第一阶段：手机遥控器（`--host 0.0.0.0` 局域网监听 + 访问口令：`--token` 固定或启动时随机 6 位；`?k=`、`X-Auth-Token`、Cookie 三种认证）、顶栏「手机连接」弹窗（二维码 SVG、手机/局域网/本机地址、口令一键复制、推送状态与「测试推送」）、手机快问页 `/m`（选门派/快剑/实时进度/报告链接）、一轮完成推送（Bark / ntfy / Webhook；`push_config.json` 不进仓库）、PWA 清单 + 离线壳 SW + 图标；新增 `启动云巢智协-手机访问.bat`、`push_config.example.json`、`ui/m.html`、`ui/manifest.webmanifest`、`ui/sw.js`、`ui/icon-*.png`。
+- 修复多标签并发 `ready_timeout`：`wait_ready` 原为 `locator.wait_for(state="visible")`（依赖页面渲染循环，后台标签被浏览器节流时明知输入框可见也一直等到超时；4 站并发实测 3/4 站 `ready_timeout`），改为显式 `evaluate` 轮询输入框是否可见；修复后 4 站并发 CLI 实测 **4/4 成功**（87.7s，`out/20261230-232705/`）。
+- 真实 Edge 验收（23:30–23:34；真工作台 `--host 0.0.0.0 --token TEST12` + 专用 Edge 已登录 + 真实四站）：①「手机连接」弹窗显示口令/手机地址/二维码/推送状态，测试推送送达 1 条；②手机 390×844 快问页提交“为什么冬天白天比夏天短” → **4/4 完成**（用时 89.8s；豆包 102 字、元宝 95 字、通义 117 字、DeepSeek 88 字），按钮回到“请教群侠”，点报告链接打开完整结果（4 站齐全、本轮结果、复制 Markdown、导出 HTML）；③完成推送收到 1 条（标题「云巢智协 · 本轮完成」，含问题/成功数/链接，带自定义头 `X-Test`）；④错口令/无口令显示口令页，输对后进入；全程 0 条 console 报错；截图 `docs/v26-ui-*.png` 共 7 张。同流程连跑 2 次 4/4（`out/20261230-232957/`、`out/20261230-233239/`）；首轮 23:12 曾因上述 `ready_timeout` 0/4 失败，修复后通过。⑤无局域网 IP 时 `api_connect` 不生成二维码并给提示（单测覆盖）。
+- 单测 **318/318**（cloudnest 68、converge 78、report 84、workbench 88）、`py_compile` 四文件 OK、`ui/index.html` 与 `ui/m.html` 内联脚本 `node --check` OK。
 
 **v2.5（2026-12-30）**
 

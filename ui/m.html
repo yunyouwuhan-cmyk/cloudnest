@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#bc372b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="云巢智协">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>云巢智协 · 手机快问</title>
+<style>
+/* 云巢智协 · 手机端快速提交页（v2.6）：白底墨字 + 朱砂红；只做「问 → 等 → 看报告」三件事 */
+:root{
+  --bg:#f8f8f5; --paper:#ffffff; --paper-2:#fbfaf6; --line:#e4e2da; --line-2:#cfccc2;
+  --ink:#1d1e20; --ink-2:#34373b; --ink-3:#5b5f66; --mute:#8b8f96;
+  --cinnabar:#bc372b; --cinnabar-2:#9c2a20; --cinnabar-soft:#f7e7e3;
+  --dai:#1f3a4d; --dai-soft:#e8f0f4; --gold:#b0862f; --gold-soft:#f7f0df;
+  --bamboo:#2f7d5b; --bamboo-soft:#e7f2ec;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,-apple-system,sans-serif;
+  font-size:15px; line-height:1.6; min-height:100vh;
+  background-image:radial-gradient(1100px 380px at 82% -60px, rgba(188,55,43,.07), transparent 62%),
+                   radial-gradient(900px 340px at 6% 14%, rgba(31,58,77,.06), transparent 60%);
+}
+.wrap{max-width:640px;margin:0 auto;padding:14px 14px calc(26px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:10px;padding:6px 2px 14px}
+header img{width:40px;height:40px;border-radius:11px;box-shadow:0 6px 16px -8px rgba(188,55,43,.55)}
+.brand{display:flex;flex-direction:column;line-height:1.25}
+.brand b{font-family:"KaiTi","STKaiti","楷体",serif;font-size:21px;letter-spacing:3px;color:var(--ink)}
+.brand small{font-size:11px;color:var(--mute);letter-spacing:1.5px}
+header .spacer{flex:1}
+header a{color:var(--ink-3);font-size:12.5px;text-decoration:none;border:1px solid var(--line-2);border-radius:999px;padding:5px 11px;background:#fff}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:0 16px 40px -30px rgba(24,30,36,.38)}
+.card + .card{margin-top:12px}
+.eyebrow{display:flex;align-items:center;gap:7px;font-size:12px;letter-spacing:2.5px;color:var(--cinnabar-2);font-weight:700;margin:0 0 8px}
+.eyebrow::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--cinnabar);box-shadow:0 0 0 3px rgba(188,55,43,.14)}
+textarea#q{
+  width:100%;min-height:104px;resize:none;border:1px solid var(--line);border-radius:14px;
+  padding:12px 12px;font-family:inherit;font-size:16px;line-height:1.65;color:var(--ink);
+  background:var(--paper-2);outline:none;transition:border-color .18s, box-shadow .18s;
+}
+textarea#q:focus{border-color:var(--cinnabar);box-shadow:0 0 0 3px rgba(188,55,43,.12);background:#fff}
+textarea#q::placeholder{color:var(--mute)}
+.sites{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-2);background:#fff;
+  color:var(--ink-2);border-radius:999px;padding:6px 12px;font-size:13.5px;cursor:pointer;
+  user-select:none;transition:all .15s;font-family:inherit;
+}
+.chip .dot{width:7px;height:7px;border-radius:50%;background:#b9bcc1;flex:none}
+.chip[aria-pressed="true"]{border-color:var(--cinnabar);background:var(--cinnabar-soft);color:var(--cinnabar-2);font-weight:700}
+.chip[aria-pressed="true"] .dot{background:var(--cinnabar)}
+.chip:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:11px}
+.switch{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-3);user-select:none;cursor:pointer}
+.switch input{width:17px;height:17px;accent-color:var(--cinnabar)}
+.hint{font-size:12px;color:var(--mute);margin:9px 2px 0;line-height:1.55}
+.send{
+  width:100%;margin-top:13px;border:0;border-radius:14px;padding:14px 16px;cursor:pointer;
+  font-family:inherit;font-size:16.5px;font-weight:700;letter-spacing:2px;color:#fff;
+  background:linear-gradient(180deg,#c8402f,#a82c22);box-shadow:0 12px 26px -14px rgba(168,44,34,.75);
+  transition:transform .1s, filter .15s;
+}
+.send:active{transform:translateY(1px)}
+.send:disabled{filter:grayscale(.4);opacity:.65;cursor:wait}
+.err{margin-top:10px;font-size:13px;color:var(--cinnabar-2);background:var(--cinnabar-soft);border:1px solid rgba(188,55,43,.22);border-radius:11px;padding:9px 11px;display:none;white-space:pre-wrap;word-break:break-word}
+.err.show{display:block}
+.round{display:none}
+.round.show{display:block}
+.round h2{font-family:"KaiTi","STKaiti","楷体",serif;font-size:21px;letter-spacing:1px;margin:0 0 4px;line-height:1.5;word-break:break-word}
+.round .qtext{font-size:13px;color:var(--ink-3);margin:0 0 10px;word-break:break-word}
+.meta{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-3);margin-bottom:9px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;border:1px solid transparent}
+.badge.run{background:var(--gold-soft);color:#8a6620;border-color:rgba(176,134,47,.3)}
+.badge.ok{background:var(--bamboo-soft);color:#24654a;border-color:rgba(47,125,91,.3)}
+.badge.bad{background:var(--cinnabar-soft);color:var(--cinnabar-2);border-color:rgba(188,55,43,.3)}
+.pbar{height:5px;border-radius:99px;background:var(--paper-2);border:1px solid var(--line);overflow:hidden;margin:2px 0 11px}
+.pbar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#c8402f,#e0a94a);transition:width .4s ease}
+.sitelist{display:flex;flex-direction:column;gap:7px}
+.srow{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--paper-2)}
+.srow .dot{width:8px;height:8px;border-radius:50%;flex:none;background:#c2c5c9}
+.srow.run .dot{background:var(--gold);animation:pulse 1.1s infinite ease-in-out}
+.srow.ok .dot{background:var(--bamboo)}
+.srow.bad .dot{background:var(--cinnabar)}
+.srow .nm{font-weight:700;font-size:14px;min-width:64px}
+.srow .st{flex:1;text-align:right;font-size:12.5px;color:var(--ink-3)}
+.srow.bad .st{color:var(--cinnabar-2)}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.82)}}
+.actions{display:flex;gap:9px;margin-top:13px;flex-wrap:wrap}
+.actions a,.actions button{
+  flex:1 1 auto;text-align:center;border-radius:13px;padding:11px 14px;font-family:inherit;
+  font-size:14.5px;font-weight:700;text-decoration:none;cursor:pointer;
+}
+.actions .primary{background:linear-gradient(180deg,#c8402f,#a82c22);color:#fff;border:0;box-shadow:0 10px 22px -14px rgba(168,44,34,.7)}
+.actions .ghost{background:#fff;color:var(--ink-2);border:1px solid var(--line-2)}
+.foot{text-align:center;font-size:11.5px;color:var(--mute);padding:16px 0 4px;line-height:1.7}
+.foot a{color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="/icon-192.png" alt="云巢智协">
+    <div class="brand"><b>云巢智协</b><small>手机快问 · 群侠会答</small></div>
+    <div class="spacer"></div>
+    <a href="/" id="fullLink">完整工作台</a>
+  </header>
+
+  <section class="card" id="askCard">
+    <p class="eyebrow">一纸问帖 · 群侠开谈</p>
+    <textarea id="q" placeholder="问点什么？各派同时开聊…" maxlength="20000" autocomplete="off"></textarea>
+    <div class="sites" id="sites" role="group" aria-label="上阵门派"></div>
+    <div class="row">
+      <label class="switch" title="只问 sites.json 里 fast=true 的站，约 20–40 秒">
+        <input type="checkbox" id="fast"> 快剑（只问快站）
+      </label>
+      <span class="hint" id="modeHint" style="margin:0"></span>
+    </div>
+    <button type="button" class="send" id="sendBtn">请教群侠</button>
+    <div class="err" id="err"></div>
+    <p class="hint">提交后电脑端会自动运行；完成后若已配置通知，手机会收到推送，点开就能看完整报告。同一时间只跑一轮。</p>
+  </section>
+
+  <section class="card round" id="round">
+    <p class="eyebrow" id="roundEyebrow">本轮请教 · 进行中</p>
+    <h2 id="roundQ"></h2>
+    <div class="meta">
+      <span class="badge run" id="roundBadge">作答中</span>
+      <span id="roundInfo"></span>
+    </div>
+    <div class="pbar"><i id="pbarFill"></i></div>
+    <div class="sitelist" id="siteRows"></div>
+    <div class="err" id="roundErr"></div>
+    <div class="actions" id="roundActions" style="display:none">
+      <a class="primary" id="reportLink" href="/">查看完整报告</a>
+      <button type="button" class="ghost" id="againBtn">再问一个</button>
+    </div>
+  </section>
+
+  <div class="foot">
+    <div>云巢智协CloudNest · 本地多AI圆桌</div>
+    <div><a href="https://github.com/yunyouwuhan-cmyk/cloudnest" target="_blank" rel="noopener noreferrer">github.com/yunyouwuhan-cmyk/cloudnest</a></div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const $ = (s) => document.querySelector(s);
+const params = new URLSearchParams(location.search);
+const K = params.get('k') || '';
+const state = { sites: [], selected: new Set(), fast: false, runId: null, dir: null, timer: null, done: false, lastProg: null };
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+async function api(url, opts){
+  opts = opts || {};
+  const headers = {};
+  if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (K) headers['X-Auth-Token'] = K;
+  let res;
+  try { res = await fetch(url, { method: opts.method || 'GET', headers, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined, credentials: 'same-origin' }); }
+  catch(e){ throw new Error('连不上电脑上的工作台：手机和电脑要在同一网络（或都开 Tailscale），并且黑窗口还开着。'); }
+  let json = null;
+  try { json = await res.json(); } catch(e){}
+  if (res.status === 401) { const err = new Error('访问口令失效：请重新扫二维码，或刷新页面。'); err.status = 401; throw err; }
+  if (!res.ok || (json && json.ok === false)) {
+    const err = new Error((json && json.error) || ('请求失败（HTTP ' + res.status + '）'));
+    err.status = res.status; err.data = json; throw err;
+  }
+  return json || {};
+}
+
+function showErr(msg){ const e = $('#err'); if (!msg) { e.classList.remove('show'); e.textContent=''; } else { e.classList.add('show'); e.textContent = msg; } }
+function showRoundErr(msg){ const e = $('#roundErr'); if (!msg) { e.classList.remove('show'); e.textContent=''; } else { e.classList.add('show'); e.textContent = msg; } }
+
+function setHint(){
+  const hint = $('#modeHint');
+  if (state.fast) {
+    const names = state.sites.filter((s) => s.fast).map((s) => s.name);
+    hint.textContent = names.length ? ('快剑：' + names.join('、')) : '快剑暂不可用';
+  } else {
+    hint.textContent = '';
+  }
+  $('#sendBtn').textContent = state.fast ? '快剑请教' : '请教群侠';
+}
+function renderSites(){
+  const box = $('#sites');
+  box.innerHTML = '';
+  state.sites.forEach((s) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.dataset.site = s.id;
+    b.setAttribute('aria-pressed', state.selected.has(s.id) ? 'true' : 'false');
+    b.innerHTML = '<span class="dot"></span>' + esc(s.name);
+    b.disabled = !s.enabled || state.fast;
+    b.addEventListener('click', () => {
+      if (state.fast || !s.enabled) return;
+      if (state.selected.has(s.id)) { if (state.selected.size > 1) state.selected.delete(s.id); }
+      else state.selected.add(s.id);
+      renderSites();
+    });
+    box.appendChild(b);
+  });
+  setHint();
+}
+async function loadSites(){
+  try {
+    const res = await api('/api/sites');
+    state.sites = (res.sites || []).filter((s) => s.configured !== false && s.enabled !== false);
+    const defaults = state.sites.filter((s) => s.default !== false);
+    state.selected = new Set((defaults.length ? defaults : state.sites).map((s) => s.id));
+    renderSites();
+  } catch(e) {
+    showErr(e.message || '读取站点失败');
+  }
+}
+function effectiveSites(){
+  if (state.fast) return state.sites.filter((s) => s.fast).map((s) => s.id);
+  return Array.from(state.selected);
+}
+
+function siteName(id){ const s = state.sites.find((x) => x.id === id); return s ? s.name : id; }
+function statusText(r, prog){
+  if (prog.running || prog.state === 'running') {
+    if (r.status === 'ok') return '已答 ' + (r.chars || 0) + ' 字';
+    if (r.phase === 'queued') return '排队中…';
+    if (r.phase === 'generating') return '作答中…';
+    return r.phase === 'baseline' ? '备会话中…' : '作答中…';
+  }
+  if (r.status === 'ok') return '已答 ' + (r.chars || 0) + ' 字 · ' + Math.round((r.elapsed || 0) * 10) / 10 + 's';
+  const map = { timeout: '超时', blocked: '被拦截', error: '出错', empty: '空回答' };
+  return (map[r.status] || r.status || '未完成') + (r.error ? '：' + r.error : (r.end_reason ? '（' + r.end_reason + '）' : ''));
+}
+function rowClass(r, prog){
+  if (r.status === 'ok') return 'srow ok';
+  if (r.status && r.status !== 'ok') return 'srow bad';
+  if (r.phase === 'queued') return 'srow';
+  return 'srow run';
+}
+
+function renderRound(prog){
+  state.lastProg = prog;
+  const isRunning = !!(prog.running || prog.state === 'running');
+  const stateName = prog.state || 'unknown';
+  const total = (prog.results || []).length || (prog.sites || []).length;
+  const okN = (prog.results || []).filter((r) => r.status === 'ok').length;
+  const doneN = (prog.results || []).filter((r) => r.status || r.phase === 'done').length;
+  const q = prog.question || state.question || '';
+  $('#roundQ').textContent = q;
+  const badge = $('#roundBadge');
+  let brow = '本轮请教 · 进行中';
+  if (isRunning) {
+    brow = '本轮请教 · 进行中';
+    badge.className = 'badge run'; badge.textContent = '作答中';
+    $('#roundInfo').textContent = (okN || doneN ? ('已答 ' + okN + '/' + total + ' · ') : '') + '已用 ' + Math.round((prog.elapsed_now || 0)) + 's';
+  } else if (stateName === 'done') {
+    brow = '本轮请教 · 已完成';
+    badge.className = 'badge ok'; badge.textContent = '完成 ' + okN + '/' + total;
+    $('#roundInfo').textContent = '总用时 ' + (prog.total_elapsed != null ? Math.round(prog.total_elapsed * 10) / 10 + 's' : '—');
+  } else {
+    brow = '本轮请教 · 未完成';
+    badge.className = 'badge bad'; badge.textContent = stateName === 'stopped' ? '已停止' : '未完成';
+    $('#roundInfo').textContent = '成功 ' + okN + '/' + total;
+  }
+  $('#roundEyebrow').textContent = brow;
+  const fill = $('#pbarFill');
+  if (isRunning) fill.style.width = Math.max(6, Math.round(total ? (okN / total) * 100 : 8)) + '%';
+  else fill.style.width = (stateName === 'done' && total && okN === total ? 100 : Math.max(6, Math.round(total ? (okN / total) * 100 : 0))) + '%';
+
+  const rows = $('#siteRows');
+  rows.innerHTML = '';
+  const byId = {};
+  (prog.results || []).forEach((r) => { if (r && r.site) byId[r.site] = r; });
+  const ids = (prog.results || []).map((r) => r.site);
+  if (!ids.length) (prog.sites || []).forEach((id) => ids.push(id));
+  ids.forEach((id) => {
+    const r = byId[id] || { site: id, name: siteName(id), phase: 'queued', status: '', elapsed: 0, chars: 0 };
+    const div = document.createElement('div');
+    div.className = rowClass(r, prog);
+    div.innerHTML = '<span class="dot"></span><span class="nm">' + esc(r.name || siteName(id)) + '</span><span class="st">' + esc(statusText(r, prog)) + '</span>';
+    rows.appendChild(div);
+  });
+
+  const errBox = $('#roundErr');
+  if (!isRunning && stateName !== 'done' && prog.error) { errBox.classList.add('show'); errBox.textContent = prog.error; }
+  else { errBox.classList.remove('show'); errBox.textContent = ''; }
+
+  if (!isRunning) {
+    state.done = true;
+    stopPoll();
+    state.dir = prog.dir || state.dir || state.runId;
+    const link = $('#reportLink');
+    const base = '/';
+    const qs = K ? ('?k=' + encodeURIComponent(K)) : '';
+    link.href = base + qs + '#/run/' + encodeURIComponent(state.dir || '');
+    $('#roundActions').style.display = 'flex';
+    $('#sendBtn').disabled = false;
+    setHint();
+  }
+}
+
+function stopPoll(){ if (state.timer) { clearTimeout(state.timer); state.timer = null; } }
+async function pollOnce(){
+  if (!state.runId || state.done) return;
+  try {
+    const prog = await api('/api/progress/' + encodeURIComponent(state.runId));
+    renderRound(prog);
+    if (prog.dir) state.dir = prog.dir;
+    if (!state.done) state.timer = setTimeout(pollOnce, 1500);
+  } catch(e) {
+    showRoundErr(e.message || '查询进度失败');
+    state.timer = setTimeout(pollOnce, 3000);
+  }
+}
+
+async function submit(){
+  const q = ($('#q').value || '').trim();
+  if (!q) { showErr('先写一个问题吧。'); $('#q').focus(); return; }
+  const sites = effectiveSites();
+  if (!sites.length) { showErr(state.fast ? '快剑：没有可用的快站（sites.json 里没有 fast=true 的启用站）。' : '至少选一个门派。'); return; }
+  showErr('');
+  const btn = $('#sendBtn');
+  btn.disabled = true; btn.textContent = '送帖中…';
+  stopPoll();
+  state.done = false; state.runId = null; state.dir = null;
+  try {
+    const res = await api('/api/ask', { method: 'POST', body: { question: q, sites: state.fast ? sites : sites, fast: state.fast, mode: 'ask' } });
+    state.runId = res.run_id; state.dir = res.dir || res.run_id; state.question = q;
+    $('#round').classList.add('show');
+    $('#roundActions').style.display = 'none';
+    $('#roundQ').textContent = q;
+    $('#roundEyebrow').textContent = '本轮请教 · 进行中';
+    $('#siteRows').innerHTML = '';
+    showRoundErr('');
+    $('#round').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    pollOnce();
+  } catch(e) {
+    showErr(e.message || '提交失败');
+    btn.disabled = false; setHint();
+  }
+}
+function resetAsk(){
+  stopPoll();
+  state.done = false; state.runId = null; state.dir = null; state.question = '';
+  $('#round').classList.remove('show');
+  $('#roundActions').style.display = 'none';
+  $('#q').value = '';
+  $('#sendBtn').disabled = false;
+  setHint();
+  autoGrow();
+  $('#q').focus();
+}
+function autoGrow(){ const ta = $('#q'); ta.style.height = 'auto'; ta.style.height = Math.min(240, ta.scrollHeight) + 'px'; }
+
+$('#sendBtn').addEventListener('click', submit);
+$('#q').addEventListener('input', autoGrow);
+$('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } });
+$('#fast').addEventListener('change', (e) => { state.fast = e.target.checked; renderSites(); });
+$('#againBtn').addEventListener('click', resetAsk);
+$('#fullLink').addEventListener('click', (e) => { if (K) { e.preventDefault(); location.href = '/?k=' + encodeURIComponent(K); } });
+
+(async function init(){
+  const full = $('#fullLink');
+  if (K) full.href = '/?k=' + encodeURIComponent(K);
+  await loadSites();
+  try { const p = await fetch('/api/ping').then((r) => r.json()); if (p && p.version) { const f = document.querySelector('.foot div'); if (f) f.textContent = '云巢智协CloudNest ' + p.version + ' · 本地多AI圆桌'; } } catch(e){}
+})();
+})();
+</script>
+</body>
+</html>

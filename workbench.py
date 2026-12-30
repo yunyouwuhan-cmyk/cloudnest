@@ -16,17 +16,21 @@ from __future__ import annotations
 
 import argparse
 import datetime as _dt
+import hmac
 import html as _html
 import json
 import os
 import re
+import secrets
 import shutil
+import socket
 import subprocess
 import sys
 import threading
 import time
 import traceback
 import urllib.parse
+import urllib.request
 import webbrowser
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -34,15 +38,22 @@ from pathlib import Path
 from string import Template
 
 APP_NAME = "cloudnest-workbench"
-VERSION = "2.5.1"
+VERSION = "2.6.0"
 
 BASE = Path(__file__).resolve().parent
 OUT_DIR = BASE / "out"
 UI_FILE = BASE / "ui" / "index.html"
+PUSH_CONFIG_FILE = BASE / "push_config.json"
 TEMPLATES_DIR = BASE / "templates"
 CLOUDNEST_SCRIPT = BASE / "cloudnest.py"
 SITES_FILE = BASE / "sites.json"
 PYTHON = sys.executable or "python"
+
+# 手机端（v2.6）：监听地址 / 访问口令 / 端口
+HOST = "127.0.0.1"        # --host：对外监听时用 0.0.0.0（局域网/热点/Tailscale 可达）
+SERVER_PORT = 8765        # 实际监听端口（绑定成功后回填）
+AUTH_ENABLED = False      # 是否启用访问口令（对外监听或显式 --token 时启用）
+AUTH_TOKEN = ""           # 当前访问口令（本机/局域网内明文校验）
 
 EDGE_CANDIDATES = [
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
@@ -117,6 +128,463 @@ class WBError(Exception):
         self.message = message
         self.status = status
         self.extra = extra
+
+
+# --------------------------------------------------------------------------
+# 手机端（v2.6）：访问口令 / 局域网地址 / 二维码 / 通知推送
+# --------------------------------------------------------------------------
+
+_TOKEN_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   # 去掉容易看错的 0/O/1/I
+
+
+def gen_access_token(n: int = 6) -> str:
+    """生成 6 位访问口令。"""
+    return "".join(secrets.choice(_TOKEN_ALPHABET) for _ in range(n))
+
+
+def resolve_auth(host: str, token: str) -> tuple[bool, str]:
+    """根据 --host / --token 决定是否启用口令，以及口令是什么。
+
+    - 只监听本机且没给 --token：不启用（老的本地用法完全不变）；
+    - 对外监听（0.0.0.0 / 局域网 IP / Tailscale IP）且没给 --token：自动生成 6 位口令；
+    - 显式给了 --token：始终启用（即使只监听本机）。
+    """
+    h = (host or "127.0.0.1").strip().lower()
+    tk = (token or "").strip()
+    if tk:
+        return True, tk
+    if h in ("127.0.0.1", "localhost", "::1"):
+        return False, ""
+    return True, gen_access_token()
+
+
+def token_matches(value: str) -> bool:
+    """校验口令；未启用口令时永远通过。"""
+    if not AUTH_ENABLED:
+        return True
+    if not value or not AUTH_TOKEN:
+        return False
+    return hmac.compare_digest(str(value), str(AUTH_TOKEN))
+
+
+def auth_cookie_header() -> str:
+    return "cn_auth=%s; Path=/; Max-Age=2592000; SameSite=Lax; HttpOnly" % urllib.parse.quote(AUTH_TOKEN, safe="")
+
+
+_PUBLIC_PATHS = ("/api/ping", "/favicon.ico", "/m", "/m.html", "/manifest.webmanifest", "/sw.js",
+                 "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png")
+
+
+def _auth_page_html(error: bool = False) -> str:
+    """口令输入页（401 时返回）：白底墨字朱砂红，输入口令后带 ?k= 跳回首页。"""
+    msg = "口令不对，或者这次访问没带口令。请重新输入：" if error else "这台云巢智协开了访问口令。输入口令后进入："
+    page = """<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>云巢智协 · 输入访问口令</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+ background:#f8f8f5;color:#1f2328;font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif}
+.card{width:100%;max-width:380px;background:#fff;border:1px solid #e7e3da;border-radius:14px;padding:26px 22px;
+ box-shadow:0 10px 30px rgba(60,40,20,.08)}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.seal{width:38px;height:38px;border-radius:9px;background:#bc372b;color:#fff;display:flex;align-items:center;
+ justify-content:center;font:700 22px/1 "KaiTi","STKaiti",serif;box-shadow:0 0 0 2px #fff,0 0 0 3px #e2b93b}
+.brand b{font:700 19px/1.2 "KaiTi","STKaiti","Microsoft YaHei",serif;letter-spacing:.06em}
+.sub{color:#6b6f76;font-size:12px;margin:0 0 16px 48px}
+p{font-size:13.5px;line-height:1.7;margin:0 0 12px}
+input{width:100%;padding:12px 14px;border:1px solid #dcd6ca;border-radius:10px;font-size:18px;letter-spacing:.12em;
+ text-align:center;background:#fcfbf8;outline:none}
+input:focus{border-color:#bc372b;box-shadow:0 0 0 3px rgba(188,55,43,.12)}
+button{width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;background:#bc372b;color:#fff;
+ font-size:15px;font-weight:700;cursor:pointer;letter-spacing:.08em}
+.warn{color:#bc372b;font-size:12.5px;min-height:18px;margin-top:8px}
+.foot{margin-top:16px;padding-top:12px;border-top:1px dashed #e7e3da;color:#8a8f96;font-size:11.5px;line-height:1.7}
+</style></head><body>
+<div class="card">
+  <div class="brand"><div class="seal">云</div><b>云巢智协</b></div>
+  <p class="sub">云AI江湖 · 多AI武林大会</p>
+  <p>__MSG__</p>
+  <form method="get" action="/">
+    <input name="k" placeholder="6 位访问口令" autocomplete="off" autocapitalize="characters" maxlength="24" autofocus>
+    <button type="submit">进入江湖</button>
+  </form>
+  <div class="warn">__WARN__</div>
+  <div class="foot">口令在电脑上的工作台窗口里显示。手机上也可以直接扫电脑窗口里的二维码进入，不用手动输口令。</div>
+</div></body></html>"""
+    return page.replace("__MSG__", msg).replace("__WARN__", "口令不对，请重试。" if error else "")
+
+
+def get_lan_ips() -> list[str]:
+    """返回本机可被局域网/热点访问的 IPv4 列表（失败时返回 []）。"""
+    ips: list[str] = []
+    for host, port in (("223.5.5.5", 80), ("8.8.8.8", 80), ("10.255.255.255", 1)):
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            try:
+                s.connect((host, port))
+                ip = s.getsockname()[0]
+            finally:
+                s.close()
+        except OSError:
+            continue
+        if ip and ip not in ips and not ip.startswith("127.") and not ip.startswith("169.254."):
+            ips.append(ip)
+    return ips
+
+
+def make_qr_svg(text: str) -> str | None:
+    """生成二维码 SVG（可选依赖 qrcode；没装时返回 None，不报错）。"""
+    try:
+        import io
+        import qrcode
+        import qrcode.image.svg
+        qr = qrcode.QRCode(border=2, box_size=10, error_correction=qrcode.constants.ERROR_CORRECT_M)
+        qr.add_data(text)
+        qr.make(fit=True)
+        img = qr.make_image(image_factory=qrcode.image.svg.SvgPathImage)
+        buf = io.BytesIO()
+        img.save(buf)
+        return buf.getvalue().decode("utf-8")
+    except Exception:
+        return None
+
+
+def make_qr_ascii(text: str) -> str:
+    """终端里的二维码（没装 qrcode 时返回空串）。"""
+    try:
+        import qrcode
+        qr = qrcode.QRCode(border=1, error_correction=qrcode.constants.ERROR_CORRECT_L)
+        qr.add_data(text)
+        qr.make(fit=True)
+        out = []
+        m = qr.get_matrix()
+        for row in m:
+            # 黑窗口里用反色：亮块代表“白模块”，空白代表“黑模块”
+            out.append("".join("  " if v else "██" for v in row))
+        return "\n".join(out)
+    except Exception:
+        return ""
+
+
+def _hostname_from_header(host_header: str | None) -> str:
+    try:
+        return (urllib.parse.urlsplit("//" + str(host_header or "")).hostname or "").strip()
+    except Exception:
+        return ""
+
+
+def _connect_urls(request_host: str | None = None) -> dict:
+    """手机连接信息：本机/局域网/手机页 URL（带口令）、口令、二维码目标。"""
+    port = SERVER_PORT
+    ips = get_lan_ips()
+    req_host = _hostname_from_header(request_host)
+    if req_host and req_host not in ("127.0.0.1", "localhost", "::1", "0.0.0.0") and req_host not in ips:
+        ips = [req_host] + ips
+    suffix = ("?k=" + urllib.parse.quote(AUTH_TOKEN, safe="")) if AUTH_ENABLED else ""
+    local = f"http://127.0.0.1:{port}/{suffix}"
+    lan = [f"http://{ip}:{port}/{suffix}" for ip in ips]
+    mobile = [f"http://{ip}:{port}/m{suffix}" for ip in ips]
+    target = (mobile[0] if mobile else None)
+    return {
+        "local": local, "lan": lan, "mobile": mobile, "target": target,
+        "lan_ips": ips, "port": port, "host": HOST,
+        "auth_enabled": AUTH_ENABLED, "token": AUTH_TOKEN if AUTH_ENABLED else "",
+    }
+
+
+def api_connect(request_host: str | None = None) -> dict:
+    """GET /api/connect：手机连接信息（二维码、地址、口令、通知状态）。"""
+    info = _connect_urls(request_host)
+    cfg = load_push_config()
+    chans = push_channels(cfg)
+    tips = []
+    if not info["lan_ips"]:
+        tips.append("没找到可用局域网 IP：先确认电脑连上了 WiFi/热点；人在外面可用 Tailscale。")
+    if not info["lan_ips"] and info["host"] in ("127.0.0.1", "localhost", "::1"):
+        tips.append("现在只监听了本机：要手机访问，请用 启动云巢智协-手机访问.bat（--host 0.0.0.0）启动。")
+    if info["lan_ips"]:
+        tips.append("手机与电脑连同一个 WiFi（或手机开热点给电脑连），然后用手机扫上面二维码。")
+    tips.append("人在外面：两台设备都装 Tailscale 并登录同一账号，手机用 http://<电脑Tailscale IP>:%d/m 打开（口令同上）。" % info["port"])
+    tips.append("手机访问要口令；别在公共 WiFi 下长期开着对外监听，用完关掉黑窗口即可。")
+    return {
+        "ok": True,
+        "urls": {"local": info["local"], "lan": info["lan"], "mobile": info["mobile"]},
+        "qr_target": info["target"],
+        "qr_svg": make_qr_svg(info["target"]) if info["target"] else None,
+        "auth_enabled": info["auth_enabled"],
+        "token": info["token"],
+        "lan_ips": info["lan_ips"],
+        "host": info["host"],
+        "port": info["port"],
+        "push_channels": chans,
+        "tips": tips,
+    }
+
+
+# ---- 通知推送（Bark / ntfy / 通用 webhook） ----
+
+def _default_push_config() -> dict:
+    return {
+        "bark_key": "", "bark_server": "https://api.day.app",
+        "ntfy_topic": "", "ntfy_server": "https://ntfy.sh", "ntfy_token": "",
+        "webhook_url": "", "webhook_headers": {},
+        "public_base_url": "",
+    }
+
+
+def load_push_config() -> dict:
+    """读取程序目录下的 push_config.json（不存在或损坏时返回空配置）。"""
+    cfg = _default_push_config()
+    try:
+        p = PUSH_CONFIG_FILE
+        if p.is_file():
+            raw = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                for k in list(cfg.keys()):
+                    if k in raw and raw[k] is not None:
+                        if k == "webhook_headers":
+                            cfg[k] = raw[k] if isinstance(raw[k], dict) else {}
+                        else:
+                            cfg[k] = raw[k]
+    except Exception as e:
+        _log(f"读取 push_config.json 失败：{e}")
+    for k in ("bark_key", "bark_server", "ntfy_topic", "ntfy_server", "ntfy_token", "webhook_url", "public_base_url"):
+        cfg[k] = str(cfg.get(k) or "").strip()
+    if not cfg["bark_server"]:
+        cfg["bark_server"] = "https://api.day.app"
+    if not cfg["ntfy_server"]:
+        cfg["ntfy_server"] = "https://ntfy.sh"
+    return cfg
+
+
+def push_channels(cfg: dict | None = None) -> list[str]:
+    """返回已配置的通知渠道（bark / ntfy / webhook）。"""
+    cfg = load_push_config() if cfg is None else {**_default_push_config(), **cfg}
+    out = []
+    if str(cfg.get("bark_key") or "").strip():
+        out.append("bark")
+    if str(cfg.get("ntfy_topic") or "").strip():
+        out.append("ntfy")
+    if str(cfg.get("webhook_url") or "").strip():
+        out.append("webhook")
+    return out
+
+
+def _push_http(url: str, data: bytes | None = None, headers: dict | None = None,
+               method: str = "POST", timeout: float = 8.0) -> tuple[int, str]:
+    """发送一个 HTTP 请求（优先系统 curl，失败退回 urllib）；返回 (状态码, 响应片段)。"""
+    headers = dict(headers or {})
+    curl = shutil.which("curl")
+    if not curl and os.name == "nt":
+        cand = r"C:\Windows\System32\curl.exe"
+        if os.path.isfile(cand):
+            curl = cand
+    if curl:
+        cmd = [curl, "-sS", "-m", str(int(timeout)), "-o", "-", "-w", "\n%{http_code}", "-X", method]
+        for k, v in headers.items():
+            cmd += ["-H", f"{k}: {v}"]
+        if data is not None:
+            cmd += ["--data-binary", "@-"]
+        cmd.append(url)
+        try:
+            cp = subprocess.run(cmd, input=data or b"", capture_output=True, timeout=timeout + 5,
+                                creationflags=CREATE_NO_WINDOW)
+            out = (cp.stdout or b"").decode("utf-8", errors="replace")
+            cut = out.rfind("\n")
+            if cut >= 0:
+                body, code_s = out[:cut], out[cut + 1:].strip()
+            else:
+                body, code_s = "", out.strip()
+            try:
+                code = int(code_s)
+            except ValueError:
+                code = 0
+            err = (cp.stderr or b"").decode("utf-8", errors="replace").strip()
+            return code, (body + (" " + err if err else "")).strip()
+        except Exception as e:
+            return 0, str(e)[:300]
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return int(r.status), r.read(300).decode("utf-8", errors="replace")
+    except Exception as e:
+        detail = ""
+        try:
+            if hasattr(e, "read"):
+                detail = e.read(300).decode("utf-8", errors="replace")
+        except Exception:
+            pass
+        return 0, (str(e) + (" · " + detail if detail else ""))[:300]
+
+
+def send_push(title: str, body: str, url: str = "", cfg: dict | None = None,
+              only: list[str] | None = None) -> list[dict]:
+    """按已配置的渠道推送一条通知；返回每个渠道的结果。"""
+    cfg = load_push_config() if cfg is None else {**_default_push_config(), **cfg}
+    title = (title or "云巢智协")[:80]
+    body = (body or "")[:600]
+    results: list[dict] = []
+
+    def _want(ch: str) -> bool:
+        return not only or ch in only
+
+    if str(cfg.get("bark_key") or "").strip() and _want("bark"):
+        srv = str(cfg["bark_server"]).rstrip("/")
+        target = "%s/%s/%s/%s" % (srv, urllib.parse.quote(str(cfg["bark_key"]), safe=""),
+                                  urllib.parse.quote(title, safe=""), urllib.parse.quote(body, safe=""))
+        if url:
+            target += "?url=" + urllib.parse.quote(url, safe="") + "&group=cloudnest"
+        code, text = _push_http(target, None, None, "GET")
+        results.append({"channel": "bark", "ok": 200 <= code < 300, "code": code, "detail": (text or str(code))[:160]})
+    if str(cfg.get("ntfy_topic") or "").strip() and _want("ntfy"):
+        srv = str(cfg["ntfy_server"]).rstrip("/")
+        payload = {"topic": str(cfg["ntfy_topic"]), "title": title, "message": body, "tags": ["bell"]}
+        if url:
+            payload["click"] = url
+        headers = {"Content-Type": "application/json"}
+        if str(cfg.get("ntfy_token") or "").strip():
+            headers["Authorization"] = "Bearer " + str(cfg["ntfy_token"]).strip()
+        code, text = _push_http(srv + "/", json.dumps(payload, ensure_ascii=False).encode("utf-8"), headers, "POST")
+        results.append({"channel": "ntfy", "ok": 200 <= code < 300, "code": code, "detail": (text or str(code))[:160]})
+    if str(cfg.get("webhook_url") or "").strip() and _want("webhook"):
+        payload = {"app": "cloudnest", "title": title, "message": body, "url": url, "ts": time.time()}
+        headers = {"Content-Type": "application/json"}
+        try:
+            headers.update({str(k): str(v) for k, v in (cfg.get("webhook_headers") or {}).items()})
+        except Exception:
+            pass
+        code, text = _push_http(str(cfg["webhook_url"]), json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                                headers, "POST")
+        results.append({"channel": "webhook", "ok": 200 <= code < 300, "code": code, "detail": (text or str(code))[:160]})
+    return results
+
+
+def api_push_test() -> dict:
+    """POST /api/push/test：按当前 push_config.json 发一条测试推送。"""
+    cfg = load_push_config()
+    chans = push_channels(cfg)
+    if not chans:
+        raise WBError("还没有配置通知渠道：在程序目录新建 push_config.json（可照抄 push_config.example.json），"
+                      "填 Bark / ntfy / webhook 任一项后重试。", 400)
+    results = send_push("云巢智协 · 测试推送", "如果你在手机上看到这条，说明通知已经打通。",
+                        _best_base_url(None), cfg)
+    return {"ok": True, "sent": any(r["ok"] for r in results), "channels": chans, "results": results}
+
+
+def _best_base_url(host_header: str | None = None) -> str:
+    """推送里给手机点开的基地址：public_base_url > 请求 Host（非本机）> 局域网 IP > 127.0.0.1。"""
+    cfg = load_push_config()
+    pub = str(cfg.get("public_base_url") or "").strip().rstrip("/")
+    if pub:
+        return pub
+    port = SERVER_PORT
+    host = _hostname_from_header(host_header)
+    if host and host not in ("127.0.0.1", "localhost", "::1", "0.0.0.0"):
+        try:
+            return "http://" + str(host_header)
+        except Exception:
+            pass
+    ips = get_lan_ips()
+    if ips:
+        return f"http://{ips[0]}:{port}"
+    return f"http://127.0.0.1:{port}"
+
+
+def _run_link(base_url: str, dirname: str) -> str:
+    """手机点开的报告链接：带口令（若启用）并直接打开这一轮。"""
+    base = (base_url or "").rstrip("/")
+    q = ("/?k=" + urllib.parse.quote(AUTH_TOKEN, safe="")) if AUTH_ENABLED else "/"
+    return base + q + "#/run/" + urllib.parse.quote(str(dirname or ""), safe="")
+
+
+def compose_push_message(prog: dict) -> tuple[str, str]:
+    """根据 _progress_payload() 的结果生成推送标题与正文。"""
+    prog = prog or {}
+    state = str(prog.get("state") or "")
+    results = [r for r in (prog.get("results") or []) if isinstance(r, dict)]
+    total = len(results) or len(prog.get("sites") or [])
+    ok_n = sum(1 for r in results if (r.get("status") or "") == "ok")
+    q = str(prog.get("question") or "").strip().replace("\n", " ")
+    if len(q) > 36:
+        q = q[:36] + "…"
+    elapsed = prog.get("total_elapsed")
+    if elapsed is None:
+        elapsed = prog.get("elapsed_now")
+    el = ""
+    try:
+        if elapsed is not None:
+            el = f"{round(float(elapsed))}s"
+    except Exception:
+        el = ""
+    mode = "华山论剑" if (prog.get("mode") == "converge" or "-converge" in str(prog.get("dir") or "")) else "请教"
+    if state == "done":
+        if total and ok_n == total:
+            title = "云巢智协 · 本轮完成"
+            body = f"{mode} {ok_n}/{total} · 用时 {el}\n问：{q}"
+        elif ok_n > 0:
+            title = "云巢智协 · 部分完成"
+            body = f"{mode} 成功 {ok_n}/{total} · 用时 {el}\n问：{q}"
+        else:
+            title = "云巢智协 · 本轮结束（全部失败）"
+            body = f"{mode} 成功 0/{total} · 用时 {el}\n问：{q}"
+    elif state == "stopped":
+        title = "云巢智协 · 本轮已停止"
+        body = f"{mode} 成功 {ok_n}/{total}\n问：{q}"
+    else:
+        title = "云巢智协 · 本轮未完成"
+        body = (str(prog.get("error") or "子进程没有生成结果") + f"\n问：{q}")[:300]
+    return title, body
+
+
+_PUSH_WATCH_LOCK = threading.Lock()
+_PUSH_WATCHING: set[str] = set()
+
+
+def start_push_watcher(run_id: str, base_url: str | None = None) -> bool:
+    """后台线程：等这一轮结束，把结果推送到已配置的渠道。没配通知时直接跳过。"""
+    cfg = load_push_config()
+    if not push_channels(cfg):
+        return False
+    rid = str(run_id or "").strip()
+    if not rid:
+        return False
+    with _PUSH_WATCH_LOCK:
+        if rid in _PUSH_WATCHING:
+            return False
+        _PUSH_WATCHING.add(rid)
+
+    def _watch():
+        try:
+            deadline = time.time() + 45 * 60
+            while time.time() < deadline:
+                with _STATE_LOCK:
+                    a = _ACTIVE
+                alive = a is not None and a["proc"].poll() is None
+                if alive:
+                    time.sleep(1.2)
+                    continue
+                time.sleep(0.8)
+                try:
+                    prog = _progress_payload(rid)
+                except Exception:
+                    prog = {}
+                st = str(prog.get("state") or "")
+                if st in ("done", "error", "stopped"):
+                    title, body = compose_push_message(prog)
+                    link = _run_link(base_url or _best_base_url(None), str(prog.get("dir") or rid))
+                    send_push(title, body, link, cfg)
+                    return
+                time.sleep(1.2)
+        except Exception as e:
+            _log(f"推送监控异常：{e}")
+        finally:
+            with _PUSH_WATCH_LOCK:
+                _PUSH_WATCHING.discard(rid)
+
+    t = threading.Thread(target=_watch, daemon=True, name=f"wb-push-{rid}")
+    t.start()
+    return True
 
 
 def _read_json(path: Path):
@@ -2255,6 +2723,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def _send(self, status: int, body: bytes, ctype: str, extra: dict | None = None):
         try:
+            ck = getattr(self, "_auth_cookie", None)
+            if ck and "Set-Cookie" not in (extra or {}):
+                extra = dict(extra or {})
+                extra["Set-Cookie"] = ck
             self.send_response(status)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
@@ -2296,18 +2768,70 @@ class Handler(BaseHTTPRequestHandler):
             raise WBError("请求体必须是 JSON 对象。")
         return obj
 
+    # ---- 访问口令（v2.6 手机端） ----
+    def _auth_ok(self, qs: dict | None, path: str) -> bool:
+        """校验访问口令；未启用口令时直接放行。通过 ?k= / X-Auth-Token / Cookie 任一种。"""
+        self._auth_cookie = None
+        if not AUTH_ENABLED:
+            return True
+        val = ""
+        if qs:
+            val = (qs.get("k") or [""])[0]
+        if not val:
+            val = self.headers.get("X-Auth-Token") or ""
+        if not val:
+            m = re.search(r"(?:^|;\s*)cn_auth=([^;]+)", self.headers.get("Cookie") or "")
+            if m:
+                val = urllib.parse.unquote(m.group(1))
+        if val and token_matches(val):
+            if val == AUTH_TOKEN:
+                self._auth_cookie = auth_cookie_header()
+            return True
+        if path in _PUBLIC_PATHS:
+            return True
+        if path.startswith("/api/"):
+            self._err("需要访问口令：请用手机扫码，或带 ?k=口令 打开。", 401, need_auth=True)
+        else:
+            body = _auth_page_html(error=bool(val) or bool(qs and (qs.get("k") or [""])[0]))
+            self._send(401, body.encode("utf-8"), "text/html; charset=utf-8")
+        return False
+
+    def _base_url(self) -> str:
+        """当前请求对应的基地址（手机能从外面点开的那个）。"""
+        return _best_base_url(self.headers.get("Host"))
+
+    def _start_push_for(self, run_id: str) -> None:
+        """一轮开始后，挂一个后台推送监控（没配通知渠道时是空操作）。"""
+        try:
+            if run_id:
+                start_push_watcher(str(run_id), self._base_url())
+        except Exception as e:
+            _log(f"挂推送监控失败：{e}")
+
     # ---- 路由 ----
     def do_GET(self):
         try:
             parsed = urllib.parse.urlsplit(self.path)
             path = urllib.parse.unquote(parsed.path)
             qs = urllib.parse.parse_qs(parsed.query)
+            if not self._auth_ok(qs, path):
+                return
             if path in ("/", "/index.html", "/ui", "/ui/"):
                 self._serve_ui()
+            elif path in ("/m", "/m.html"):
+                self._serve_ui_file("m.html", "text/html; charset=utf-8")
+            elif path == "/manifest.webmanifest":
+                self._serve_ui_file("manifest.webmanifest", "application/manifest+json; charset=utf-8")
+            elif path == "/sw.js":
+                self._serve_ui_file("sw.js", "application/javascript; charset=utf-8")
+            elif path in ("/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"):
+                self._serve_ui_file(path.lstrip("/"), "image/png")
             elif path == "/favicon.ico":
                 self._send(204, b"", "image/x-icon")
             elif path == "/api/ping":
                 self._json({"ok": True, "app": APP_NAME, "version": VERSION})
+            elif path == "/api/connect":
+                self._json(api_connect(self.headers.get("Host")))
             elif path == "/api/status":
                 force = (qs.get("refresh") or [""])[0] in ("1", "true", "yes")
                 self._json(get_status(force=force))
@@ -2353,11 +2877,19 @@ class Handler(BaseHTTPRequestHandler):
         try:
             parsed = urllib.parse.urlsplit(self.path)
             path = urllib.parse.unquote(parsed.path)
+            if not self._auth_ok(None, path):
+                return
             body = self._body_json()
             if path == "/api/ask":
-                self._json(api_ask(body))
+                res = api_ask(body)
+                self._start_push_for(res.get("run_id") or "")
+                self._json(res)
             elif path == "/api/converge":
-                self._json(api_converge(body))
+                res = api_converge(body)
+                self._start_push_for(res.get("run_id") or res.get("id") or "")
+                self._json(res)
+            elif path == "/api/push/test":
+                self._json(api_push_test())
             elif path == "/api/sites/toggle":
                 self._json(api_site_toggle(body))
             elif path == "/api/sites/remove":
@@ -2365,7 +2897,9 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/sites/add":
                 self._json(api_site_add(body))
             elif path == "/api/retry":
-                self._json(api_retry(body))
+                res = api_retry(body)
+                self._start_push_for(res.get("run_id") or "")
+                self._json(res)
             elif path == "/api/stop":
                 self._json(api_stop())
             elif path == "/api/export":
@@ -2386,12 +2920,15 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---- 各接口 ----
     def _serve_ui(self):
+        self._serve_ui_file("index.html", "text/html; charset=utf-8")
+
+    def _serve_ui_file(self, name: str, ctype: str):
         try:
-            data = UI_FILE.read_bytes()
+            data = (UI_FILE.parent / name).read_bytes()
         except OSError:
-            self._send(500, "找不到界面文件 ui/index.html，请确认程序目录完整。".encode("utf-8"), "text/plain; charset=utf-8")
+            self._err(f"找不到界面文件 ui/{name}，请确认程序目录完整。", 404)
             return
-        self._send(200, data, "text/html; charset=utf-8")
+        self._send(200, data, ctype)
 
     def _handle_run(self, raw_id: str):
         rid = _safe_id(raw_id)
@@ -2556,6 +3093,25 @@ def _print_banner(url: str, port: int, edge_note: str | None = None):
     print(f"  结果目录 : {OUT_DIR}")
     if edge_note:
         print(f"  已打开   : {edge_note}")
+    if AUTH_ENABLED:
+        info = _connect_urls()
+        print(f"  访问口令 : {AUTH_TOKEN}   （手机连接时要输这个；本机打开已自动带上）")
+        if info["lan_ips"]:
+            print(f"  手机访问 : {info['mobile'][0]}")
+            print(f"  或工作台 : {info['lan'][0]}")
+            target = info["target"]
+            qr = make_qr_ascii(target)
+            if qr:
+                print("  ── 手机扫码直连（二维码） ──")
+                print(qr)
+        else:
+            print("  手机访问 : 没找到可用局域网 IP（可能没连 WiFi/热点）；连上后重新运行即可看到手机地址。")
+        print("  · 手机与电脑连同一个 WiFi（或手机开热点给电脑连），扫上面二维码即可；")
+        print("    人在外面：两台设备都装 Tailscale 并登录同一账号，手机用 http://<电脑Tailscale IP>:%d/m 打开。" % port)
+        print("  · Windows 第一次可能会弹防火墙提示：勾选「专用网络」允许即可（公用网络不用勾）。")
+        print("  · 公开 WiFi 下用完请关掉这个黑窗口；口令每次启动可重新生成。")
+    else:
+        print("  · 现在只监听了本机（127.0.0.1），手机连不上；要手机访问请用 启动云巢智协-手机访问.bat 启动。")
     print()
     print("  · 这个黑窗口是工作台的后台服务，请最小化、不要关闭；关闭后网页就失效了。")
     print("  · 首次使用前，如站点未登录：另开终端运行  python cloudnest.py login")
@@ -2564,9 +3120,11 @@ def _print_banner(url: str, port: int, edge_note: str | None = None):
 
 
 def main(argv=None) -> int:
-    global OUT_DIR, CLOUDNEST_SCRIPT, UI_FILE, TEMPLATES_DIR
+    global OUT_DIR, CLOUDNEST_SCRIPT, UI_FILE, TEMPLATES_DIR, HOST, SERVER_PORT, AUTH_ENABLED, AUTH_TOKEN
     ap = argparse.ArgumentParser(description="云巢智协（CloudNest）· 云AI江湖 — 本地 Web 工作台")
     ap.add_argument("--port", type=int, default=8765, help="监听端口（默认 8765，被占用自动顺延）")
+    ap.add_argument("--host", default="127.0.0.1", help="监听地址：默认 127.0.0.1 仅本机；手机访问用 0.0.0.0")
+    ap.add_argument("--token", default="", help="手机访问口令（不填：对外监听时自动生成；只监听本机时默认不启用）")
     ap.add_argument("--no-browser", action="store_true", help="启动后不自动打开浏览器（调试用）")
     ap.add_argument("--verbose", action="store_true", help="在控制台打印每条 HTTP 请求")
     ap.add_argument("--engine", default="", help="指定引擎脚本路径（测试用，默认同目录 cloudnest.py）")
@@ -2582,6 +3140,8 @@ def main(argv=None) -> int:
         TEMPLATES_DIR = Path(args.templates_dir).resolve()
     UI_FILE = BASE / "ui" / "index.html"
     Handler.verbose = bool(args.verbose)
+    HOST = (args.host or "127.0.0.1").strip() or "127.0.0.1"
+    AUTH_ENABLED, AUTH_TOKEN = resolve_auth(HOST, args.token)
 
     if not UI_FILE.is_file():
         print(f"[错误] 找不到界面文件：{UI_FILE}\n       请确认 ui/index.html 存在。", file=sys.stderr)
@@ -2594,6 +3154,8 @@ def main(argv=None) -> int:
     # 用户可能重复双击：如果目标端口上已经有工作台在跑，直接打开窗口并退出
     if not args.no_browser and _probe_existing(args.port):
         url = f"http://127.0.0.1:{args.port}/"
+        if AUTH_ENABLED and AUTH_TOKEN:
+            url += "?k=" + urllib.parse.quote(AUTH_TOKEN, safe="")
         note = open_browser_window(url)
         print(f"云巢智协已在运行：{url}\n已为你{('重新打开' if 'Edge' in note else '打开')}：{note}")
         return 0
@@ -2603,7 +3165,7 @@ def main(argv=None) -> int:
     last_err = None
     for p in range(args.port, args.port + 30):
         try:
-            server = WorkbenchServer(("127.0.0.1", p), Handler)
+            server = WorkbenchServer((HOST, p), Handler)
             port = p
             break
         except OSError as e:
@@ -2614,7 +3176,11 @@ def main(argv=None) -> int:
               f"\n       可以关掉占用端口的程序，或运行：python workbench.py --port 9000", file=sys.stderr)
         return 1
 
-    url = f"http://127.0.0.1:{port}/"
+    SERVER_PORT = port
+    browse_host = "127.0.0.1" if HOST in ("0.0.0.0", "", "::") else HOST
+    url = f"http://{browse_host}:{port}/"
+    if AUTH_ENABLED and AUTH_TOKEN:
+        url += "?k=" + urllib.parse.quote(AUTH_TOKEN, safe="")
     note = None
     if not args.no_browser:
         note = open_browser_window(url)

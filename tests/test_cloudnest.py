@@ -29,6 +29,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -160,10 +161,10 @@ class TestCloudNestModule(CloudNestTestBase):
                          "cloudnest.py 顶部应有 if __name__ == \"__main__\": 保护，import 时不得执行 main")
 
     def test_hive_version_constant(self):
-        # 版本常量 2.5.1
+        # 版本常量 2.6.0
         version = getattr(cloudnest, "VERSION", None)
-        self.assertIsNotNone(version, "cloudnest.py 应暴露 VERSION（2.5.1）常量")
-        self.assertEqual(str(version), "2.5.1")
+        self.assertIsNotNone(version, "cloudnest.py 应暴露 VERSION（2.6.0）常量")
+        self.assertEqual(str(version), "2.6.0")
 
 
 class TestCleanAnswer(CloudNestTestBase):
@@ -464,7 +465,7 @@ class TestCli(CloudNestTestBase):
     def test_version(self):
         p = self.run_cli("--version")
         self.assertEqual(p.returncode, 0, "--version 应退出码 0: %s" % self.out_of(p))
-        self.assertIn("2.5.1", self.out_of(p), "--version 应输出版本 2.5.1")
+        self.assertIn("2.6.0", self.out_of(p), "--version 应输出版本 2.6.0")
 
     def test_update_check_help(self):
         p = self.run_cli("update-check", "--help")
@@ -639,6 +640,56 @@ class TestCaptchaDetection(CloudNestTestBase):
     def test_blocked_not_in_transient(self):
         # blocked（验证码/未登录/人机验证）不得触发自动重试，否则白烧一倍超时时间
         self.assertNotIn("blocked", cloudnest.TRANSIENT)
+
+
+class TestWaitReady(CloudNestTestBase):
+    """wait_ready 用 evaluate 显式轮询（不再依赖 locator.wait_for/rAF）：
+    4 站并发时后台标签的输入框也能在 0.1s 内被认出来，不再出现 ready_timeout。"""
+
+    class _FakePage:
+        def __init__(self, vals, closed=False):
+            self.vals = list(vals)
+            self.calls = 0
+            self.closed = closed
+
+        async def evaluate(self, js, *args):
+            self.calls += 1
+            return self.vals.pop(0) if len(self.vals) > 1 else self.vals[0]
+
+        def is_closed(self):
+            return self.closed
+
+    def run_coro(self, coro):
+        loop = asyncio.new_event_loop()
+        try:
+            return loop.run_until_complete(coro)
+        finally:
+            loop.close()
+
+    def test_ready_after_poll(self):
+        pg = self._FakePage([False, True])
+        r = self.run_coro(cloudnest.wait_ready(pg, {"input": "div.x"}, timeout=3))
+        self.assertTrue(r)
+        self.assertEqual(pg.calls, 2)
+
+    def test_timeout_returns_false(self):
+        pg = self._FakePage([False])
+        t = time.time()
+        r = self.run_coro(cloudnest.wait_ready(pg, {"input": "div.x"}, timeout=0.4))
+        self.assertFalse(r)
+        self.assertLess(time.time() - t, 3)
+        self.assertGreaterEqual(pg.calls, 1)
+
+    def test_closed_page_returns_false_fast(self):
+        class _Closed(self._FakePage):
+            async def evaluate(self, js, *args):
+                raise RuntimeError("Target page, context or browser has been closed")
+
+        pg = _Closed([False], closed=True)
+        t = time.time()
+        r = self.run_coro(cloudnest.wait_ready(pg, {"input": "div.x"}, timeout=5))
+        self.assertFalse(r)
+        self.assertLess(time.time() - t, 2)
 
 
 class TestEvalQuestions(unittest.TestCase):

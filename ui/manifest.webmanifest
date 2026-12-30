@@ -1,0 +1,17 @@
+{
+  "name": "云巢智协 · 云AI江湖",
+  "short_name": "云巢智协",
+  "description": "本地多AI圆桌：一问多答、对比速览、华山论剑（协同收敛）、江湖录。",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8f8f5",
+  "theme_color": "#bc372b",
+  "icons": [
+    {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

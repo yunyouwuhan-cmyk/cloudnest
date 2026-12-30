@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>云巢智协 · 云AI江湖 · 多AI武林大会</title>
+<!-- v2.6 手机端：PWA 元信息 / 图标 -->
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#bc372b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="云巢智协">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icon-192.png">
 <style>
 /* ============================================================
    云巢智协 · 云AI江湖 — 现代国潮武侠插画风（v2.5.1）
@@ -870,6 +878,27 @@ body.modal-open{overflow:hidden}
   .seat-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
   .seat:nth-child(n){--arc:0px}
 }
+/* ============ 手机连接（v2.6） ============ */
+.connect-body{padding:12px 20px 18px;display:grid;gap:12px}
+.connect-qr{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:center;padding:14px;border:1px solid var(--line);border-radius:14px;background:#fbfaf6}
+.connect-qr .qr-box{width:190px;height:190px;border:1px solid var(--line);border-radius:12px;background:#fff;display:grid;place-items:center;flex:none;overflow:hidden;padding:6px}
+.connect-qr .qr-box svg{width:100%;height:100%;display:block}
+.connect-qr .qr-box .qr-missing{font-size:11px;color:var(--mute);padding:8px;text-align:center;line-height:1.7}
+.connect-qr-meta{flex:1;min-width:200px;display:grid;gap:8px}
+.connect-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.connect-row[hidden]{display:none}
+.connect-label{font-size:12px;color:var(--ink-3);flex:none;min-width:60px}
+.connect-url{font-family:var(--mono);font-size:11.5px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 9px;word-break:break-all;flex:1;min-width:140px;line-height:1.5}
+.connect-token{font-family:var(--mono);font-size:22px;font-weight:700;letter-spacing:.22em;color:var(--cinnabar);background:var(--cinnabar-soft);border:1px dashed rgba(188,55,43,.45);border-radius:10px;padding:5px 12px;text-align:center;flex:1;min-width:120px;line-height:1.4}
+.connect-copy{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 9px;font-size:11.5px;color:var(--ink-2);cursor:pointer;flex:none;font-family:inherit;transition:.18s}
+.connect-copy:hover{color:var(--cinnabar);border-color:var(--line-2)}
+.connect-copy[hidden]{display:none}
+.connect-tips{margin:0;padding:9px 12px 9px 26px;font-size:12px;line-height:1.8;color:var(--ink-3);background:var(--paper-2);border:1px solid var(--line);border-radius:11px}
+.connect-push{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:#fff}
+.connect-push .push-state{flex:1;min-width:180px;font-size:12px;color:var(--ink-3);line-height:1.65}
+.connect-push .btn{padding:6px 12px;font-size:12px;flex:none}
+.connect-push[data-ok="1"] .push-state{color:var(--bamboo-2)}
+
 @media (max-width:1024px){
   .sidebar{transform:translateX(-104%);width:292px;z-index:70}
   body:not(.side-collapsed) .sidebar{transform:translateX(0)}
@@ -924,6 +953,11 @@ body.modal-open{overflow:hidden}
   .empty{padding:28px 14px 30px}
   .empty h3{font-size:23px}
   .struct-row{grid-template-columns:74px minmax(0,1fr) 58px}
+  .connect-body{padding:10px 12px 14px}
+  .connect-qr{padding:10px;gap:10px}
+  .connect-qr .qr-box{width:170px;height:170px}
+  .modal-mask{padding:12px}
+  .modal-card{max-height:90vh}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
@@ -1040,6 +1074,9 @@ body.modal-open{overflow:hidden}
         <div class="tb-title">云巢智协 <span>·</span> 云AI江湖 · 多AI武林大会</div>
       </div>
       <div class="top-spacer"></div>
+      <button type="button" class="top-ico-btn" id="connectBtn" data-action="open-connect" title="手机连接：二维码 / 访问口令 / 通知推送" aria-label="手机连接">
+        <svg class="ico" viewBox="0 0 24 24"><use href="#i-phone"/></svg>
+      </button>
       <button type="button" class="top-ico-btn" id="sitesBtn" data-action="open-sites" title="站点管理：添加/移除网站、开关默认参与" aria-label="站点管理">
         <svg class="ico" viewBox="0 0 24 24"><use href="#i-settings"/></svg>
       </button>
@@ -1049,7 +1086,7 @@ body.modal-open{overflow:hidden}
         <svg class="ico status-refresh" viewBox="0 0 24 24"><use href="#i-refresh"/></svg>
       </button>
       <button type="button" class="status-pill version-pill" id="versionPill" data-action="check-update" title="点击检查新版本" aria-label="检查新版本">
-        <span class="status-text" id="versionText">v2.5.1</span>
+        <span class="status-text" id="versionText">v2.6.0</span>
       </button>
     </header>
 
@@ -1257,11 +1294,43 @@ body.modal-open{overflow:hidden}
   </div>
 </div>
 
+<!-- ============ 手机连接（v2.6）：二维码 / 访问口令 / 通知推送 ============ -->
+<div class="modal-mask" id="connectModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="connectModalTitle">
+    <div class="modal-head">
+      <div class="modal-title" id="connectModalTitle">
+        <svg class="ico" viewBox="0 0 24 24"><use href="#i-phone"/></svg>手机连接
+      </div>
+      <button type="button" class="modal-x" data-action="close-connect" title="关闭" aria-label="关闭手机连接">
+        <svg class="ico" viewBox="0 0 24 24"><use href="#i-close"/></svg>
+      </button>
+    </div>
+    <div class="connect-body">
+      <div class="modal-note" style="padding:0">手机和电脑连同一个 WiFi（或手机开热点给电脑连），用手机扫下面的码，或直接打开手机页地址；人在外面可以用 Tailscale。手机上不需要装任何 App。</div>
+      <div class="connect-qr">
+        <div class="qr-box" id="connectQr"><span class="qr-missing">正在生成二维码…</span></div>
+        <div class="connect-qr-meta">
+          <div class="connect-row"><span class="connect-label">访问口令</span><span class="connect-token" id="connectToken">—</span><button type="button" class="connect-copy" id="connectTokenCopy" data-action="copy-connect-token">复制</button></div>
+          <div class="connect-row" id="connectMobileRow" hidden><span class="connect-label">手机快问</span><span class="connect-url" id="connectMobileUrl"></span><button type="button" class="connect-copy" id="connectMobileCopy" data-action="copy-connect-mobile">复制</button></div>
+          <div class="connect-row" id="connectLanRow" hidden><span class="connect-label">局域网工作台</span><span class="connect-url" id="connectLanUrl"></span><button type="button" class="connect-copy" id="connectLanCopy" data-action="copy-connect-lan">复制</button></div>
+          <div class="connect-row"><span class="connect-label">本机打开</span><span class="connect-url" id="connectLocalUrl"></span><button type="button" class="connect-copy" id="connectLocalCopy" data-action="copy-connect-local">复制</button></div>
+        </div>
+      </div>
+      <ul class="connect-tips" id="connectTips"></ul>
+      <div class="connect-push" id="connectPush" data-ok="0">
+        <div class="push-state" id="connectPushState">通知推送：读取中…</div>
+        <button type="button" class="btn" id="pushTestBtn" data-action="push-test">发送测试推送</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- icon symbols -->
 <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
   <defs>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.8" width="10" height="18.4" rx="2.4"/><path d="M10.8 18.2h2.4"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.4-5.9"/><path d="M20.5 3.5v5h-5"/></symbol>
     <symbol id="i-retry" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 0 1 14.6-6M20.5 12a8.5 8.5 0 0 1-14.6 6"/><path d="M3.5 3.5v5h5M20.5 20.5v-5h-5"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
@@ -1440,6 +1509,11 @@ function runStageLabel(prog){
 async function api(url, opts){
   opts = opts || {};
   const init = { method: opts.method || 'GET', headers: {} };
+  // v2.6：手机/远程访问时用 URL 的 ?k= 口令做请求头（同源 cookie 也会自动带上）
+  try {
+    const k = new URLSearchParams(location.search).get('k');
+    if (k) init.headers['X-Auth-Token'] = k;
+  } catch(e){}
   if (opts.body !== undefined) {
     init.headers['Content-Type'] = 'application/json';
     init.body = JSON.stringify(opts.body);
@@ -1581,6 +1655,120 @@ function closeSitesModal(){
   if (!m) return;
   m.hidden = true;
   document.body.classList.remove('modal-open');
+}
+
+/* ============================================================
+   手机连接（v2.6）：二维码 / 口令 / 通知推送
+   ============================================================ */
+let connectInfo = null;
+
+function connectModalOpen(){
+  const m = $('#connectModal');
+  return !!(m && !m.hidden);
+}
+
+async function openConnectModal(){
+  const m = $('#connectModal');
+  if (!m) return;
+  m.hidden = false;
+  document.body.classList.add('modal-open');
+  await loadConnect();
+}
+
+function closeConnectModal(){
+  const m = $('#connectModal');
+  if (!m) return;
+  m.hidden = true;
+  if (!sitesModalOpen()) document.body.classList.remove('modal-open');
+}
+
+async function loadConnect(){
+  const qr = $('#connectQr');
+  if (qr) qr.innerHTML = '<span class="qr-missing">正在生成二维码…</span>';
+  try {
+    const d = await api('/api/connect');
+    connectInfo = d;
+    renderConnect();
+  } catch(e) {
+    if (qr) qr.innerHTML = '<span class="qr-missing">读取手机连接信息失败：' + esc(e.message || e) + '</span>';
+    toast('读取手机连接信息失败：' + (e.message || e), 'error');
+  }
+}
+
+function renderConnect(){
+  const d = connectInfo || {};
+  const urls = d.urls || {};
+  const lan = Array.isArray(urls.lan) ? urls.lan : [];
+  const mob = Array.isArray(urls.mobile) ? urls.mobile : [];
+  const qr = $('#connectQr');
+  if (qr) {
+    if (d.qr_svg) qr.innerHTML = d.qr_svg;
+    else if (d.auth_enabled && !(d.lan_ips || []).length) {
+      qr.innerHTML = '<span class="qr-missing">当前只监听了本机，手机连不上。<br>请用「启动云巢智协-手机访问.bat」启动后再打开这里。</span>';
+    } else {
+      qr.innerHTML = '<span class="qr-missing">没装二维码组件 qrcode。<br>运行 python -m pip install qrcode 后重启工作台即可显示二维码；也可以直接打开下面地址。</span>';
+    }
+  }
+  const tk = $('#connectToken');
+  if (tk) tk.textContent = d.auth_enabled ? (d.token || '') : '未启用';
+  const tbtn = $('#connectTokenCopy');
+  if (tbtn) tbtn.hidden = !d.auth_enabled;
+  const mRow = $('#connectMobileRow'), lRow = $('#connectLanRow');
+  const mUrl = $('#connectMobileUrl'), lUrl = $('#connectLanUrl');
+  if (mRow) {
+    mRow.hidden = !mob.length;
+    if (mob.length && mUrl) mUrl.textContent = mob[0];
+    const b = $('#connectMobileCopy');
+    if (b) b.hidden = mob.length < 2;
+  }
+  if (lRow) {
+    lRow.hidden = !lan.length;
+    if (lan.length && lUrl) lUrl.textContent = lan[0];
+    const b = $('#connectLanCopy');
+    if (b) b.hidden = lan.length < 2;
+  }
+  const cUrl = $('#connectLocalUrl');
+  if (cUrl) cUrl.textContent = urls.local || '';
+  const cBtn = $('#connectLocalCopy');
+  if (cBtn) cBtn.hidden = !d.auth_enabled;
+  const tips = $('#connectTips');
+  if (tips) tips.innerHTML = (d.tips || []).map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('');
+  const push = $('#connectPush'), ps = $('#connectPushState');
+  const chans = d.push_channels || [];
+  if (push) push.dataset.ok = chans.length ? '1' : '0';
+  if (ps) {
+    if (chans.length) ps.textContent = '通知推送：已配置 ' + chans.map(function(c){ return ({bark:'Bark', ntfy:'ntfy', webhook:'Webhook'})[c] || c; }).join(' / ') + ' —— 一轮结束会自动推送到手机。';
+    else ps.textContent = '通知推送：还没配置。在程序目录新建 push_config.json（可照抄 push_config.example.json），填 Bark / ntfy / webhook 任一项后重启工作台。';
+  }
+}
+
+async function copyConnect(kind){
+  const d = connectInfo || {};
+  const urls = d.urls || {};
+  let text = '';
+  if (kind === 'token') text = d.token || '';
+  else if (kind === 'mobile') text = (urls.mobile || [''])[0] || '';
+  else if (kind === 'lan') text = (urls.lan || [''])[0] || '';
+  else if (kind === 'local') text = urls.local || '';
+  if (!text) { toast('没有可复制的内容', 'info'); return; }
+  await copyText(text, '已复制');
+}
+
+async function sendPushTest(){
+  const btn = $('#pushTestBtn');
+  if (btn) btn.disabled = true;
+  try {
+    const r = await api('/api/push/test', { method: 'POST', body: {} });
+    const results = r.results || [];
+    const ok = results.filter(function(x){ return x.ok; }).length;
+    if (r.sent) toast('测试推送已发出（' + ok + '/' + results.length + ' 个渠道成功），看看手机收到没有', 'success');
+    else toast('测试推送没发出去：' + ((results[0] && results[0].detail) || '检查 push_config.json 配置'), 'error');
+    await loadConnect();
+  } catch(e) {
+    toast('发送测试推送失败：' + (e.message || e), 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 async function loadSitesAdmin(){
@@ -3274,6 +3462,7 @@ function renderMD(src){
 async function onGlobalClick(e){
   // 点遮罩空白处关闭站点管理弹窗（点在卡片内部不关）
   if (e.target && e.target.id === 'sitesModal') { closeSitesModal(); return; }
+  if (e.target && e.target.id === 'connectModal') { closeConnectModal(); return; }
   const t = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
   if (!t) return;
   const a = t.dataset.action;
@@ -3301,6 +3490,13 @@ async function onGlobalClick(e){
       else toast('还没读到登录态，可以稍后再试；不影响直接提问', 'info');
     }
     else if (a === 'refresh-history') { await loadRuns(false); toast('江湖录已刷新', 'success'); }
+    else if (a === 'open-connect') { await openConnectModal(); }
+    else if (a === 'close-connect') { closeConnectModal(); }
+    else if (a === 'copy-connect-token') { await copyConnect('token'); }
+    else if (a === 'copy-connect-mobile') { await copyConnect('mobile'); }
+    else if (a === 'copy-connect-lan') { await copyConnect('lan'); }
+    else if (a === 'copy-connect-local') { await copyConnect('local'); }
+    else if (a === 'push-test') { await sendPushTest(); }
     else if (a === 'open-sites') { openSitesModal(); }
     else if (a === 'close-sites') { closeSitesModal(); }
     else if (a === 'site-remove') { await removeSite(t.dataset.site, t.dataset.name); }
@@ -3332,8 +3528,12 @@ async function onGlobalClick(e){
 function bindEvents(){
   document.addEventListener('click', onGlobalClick);
   document.addEventListener('keydown', function(e){
-    if (sitesModalOpen()) {
-      if (e.key === 'Escape' || e.keyCode === 27) { e.preventDefault(); closeSitesModal(); }
+    if (sitesModalOpen() || connectModalOpen()) {
+      if (e.key === 'Escape' || e.keyCode === 27) {
+        e.preventDefault();
+        if (sitesModalOpen()) closeSitesModal();
+        if (connectModalOpen()) closeConnectModal();
+      }
       return;
     }
     if ((e.ctrlKey || e.metaKey) && (e.key === 'Enter' || e.keyCode === 13)) {
@@ -3391,6 +3591,12 @@ async function checkUpdate(force){
 }
 
 async function boot(){
+  // v2.6：PWA service worker（https / 本机 localhost 才会生效；局域网 http 下浏览器会跳过，失败不影响使用）
+  try {
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('/sw.js').catch(function(){});
+    }
+  } catch(e){}
   applySidebarPref();
   bindEvents();
   const ta0 = $('#ta');

@@ -1,0 +1,11 @@
+{
+  "_说明": "复制本文件为 push_config.json（同目录）后填自己的值；只填其中一种即可。push_config.json 不会发布到 GitHub。",
+  "bark_key": "",
+  "bark_server": "https://api.day.app",
+  "ntfy_topic": "",
+  "ntfy_server": "https://ntfy.sh",
+  "ntfy_token": "",
+  "webhook_url": "",
+  "webhook_headers": {},
+  "public_base_url": ""
+}

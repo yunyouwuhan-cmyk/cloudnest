@@ -64,7 +64,7 @@ BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))
 import browser_launch  # noqa: E402
 
-VERSION = "2.5.1"
+VERSION = "2.6.0"
 SCHEMA_VERSION = 2
 CDP = "http://127.0.0.1:9222"
 OUT_ROOT = BASE / "out"
@@ -625,12 +625,48 @@ async def captcha_visible(pg, site):
         return False
 
 
+JS_INPUT_VISIBLE = (
+    "(sel) => {"
+    "  let els;"
+    "  try { els = document.querySelectorAll(sel); } catch (e) { return false; }"
+    "  for (const el of els) {"
+    "    if (!el.isConnected) continue;"
+    "    const r = el.getBoundingClientRect();"
+    "    if (r.width <= 0 || r.height <= 0) continue;"
+    "    const s = getComputedStyle(el);"
+    "    if (s.display === 'none' || s.visibility === 'hidden' || s.visibility === 'collapse') continue;"
+    "    if (parseFloat(s.opacity || '1') === 0) continue;"
+    "    return true;"
+    "  }"
+    "  return false;"
+    "}"
+)
+
+
 async def wait_ready(pg, site, timeout=40):
-    try:
-        await pg.locator(site["input"]).first.wait_for(state="visible", timeout=timeout * 1000)
-        return True
-    except Exception:
-        return False
+    """等输入框出现并可见。
+
+    不用 Locator.wait_for(state="visible")：它靠页面渲染循环（rAF）轮询，
+    多标签并发时后台标签会被浏览器节流，明明输入框已可见也一直等到超时
+    （4 站并发实测 3/4 站 ready_timeout）。这里改为显式 evaluate 轮询。
+    """
+    deadline = time.time() + timeout
+    sel = site["input"]
+    while True:
+        try:
+            if await pg.evaluate(JS_INPUT_VISIBLE, sel):
+                return True
+        except Exception:
+            pass
+        try:
+            if pg.is_closed():
+                return False
+        except Exception:
+            pass
+        remaining = deadline - time.time()
+        if remaining <= 0:
+            return False
+        await asyncio.sleep(min(0.35, remaining))
 
 
 # ---------- 进度（workbench 轮询用） ----------

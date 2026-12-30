@@ -1333,13 +1333,13 @@ class TestUpdateUi(WorkbenchTestBase):
             ("/api/update-check", "前端应调用 /api/update-check"),
             ("发现新版本", "更新提示文案应含「发现新版本」"),
             ("复制升级指令", "按钮文案应为「复制升级指令」"),
-            (">v2.5.1<", "顶栏应显示当前版本 v2.5.1"),
+            (">v2.6.0<", "顶栏应显示当前版本 v2.6.0"),
             ("checkUpdate(false)", "boot 时应自动检查一次新版本"),
         ]:
             self.assertIn(needle, html, why)
 
     def test_version_constant(self):
-        self.assertEqual(workbench.VERSION, "2.5.1")
+        self.assertEqual(workbench.VERSION, "2.6.0")
 
     def test_disclaimer_in_footer(self):
         html = self._html()
@@ -1350,6 +1350,316 @@ class TestUpdateUi(WorkbenchTestBase):
             ("不绕过登录与验证码", "页脚应声明不绕过登录与验证码"),
         ]:
             self.assertIn(needle, html, why)
+
+
+
+# ==========================================================================
+# v2.6 手机端：访问口令 / 局域网地址 / 二维码 / 通知推送
+# ==========================================================================
+
+class TestMobileHelpers(WorkbenchTestBase):
+    def test_resolve_auth_matrix(self):
+        self.assertEqual(workbench.resolve_auth("127.0.0.1", ""), (False, ""))
+        self.assertEqual(workbench.resolve_auth("localhost", ""), (False, ""))
+        enabled, tok = workbench.resolve_auth("0.0.0.0", "")
+        self.assertTrue(enabled)
+        self.assertEqual(len(tok), 6)
+        self.assertEqual(workbench.resolve_auth("0.0.0.0", "ABCD12"), (True, "ABCD12"))
+        self.assertEqual(workbench.resolve_auth("127.0.0.1", "ABCD12"), (True, "ABCD12"))
+        enabled2, tok2 = workbench.resolve_auth("192.168.1.7", "")
+        self.assertTrue(enabled2)
+        self.assertEqual(len(tok2), 6)
+
+    def test_gen_access_token_shape(self):
+        for _ in range(20):
+            t = workbench.gen_access_token()
+            self.assertEqual(len(t), 6)
+            for ch in t:
+                self.assertIn(ch, "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", "口令字符集不应含 0/O/1/I")
+
+    def test_compose_push_message_states(self):
+        base = {"question": "为什么冬天白天比夏天短？", "dir": "out/20261230-120000",
+                "results": [{"site": "doubao", "status": "ok", "answer": "a"}]}
+        title, body = workbench.compose_push_message(dict(base, state="done", total_elapsed=42))
+        self.assertIn("本轮完成", title)
+        self.assertIn("1/1", body)
+        self.assertIn("42s", body)
+        self.assertIn("冬天白天", body)
+        partial = dict(base, state="done", total_elapsed=42,
+                       results=[{"site": "doubao", "status": "ok"}, {"site": "kimi", "status": "timeout"}])
+        title, body = workbench.compose_push_message(partial)
+        self.assertIn("部分完成", title)
+        self.assertIn("1/2", body)
+        failed = dict(base, state="done", results=[{"site": "doubao", "status": "error"}])
+        title, _ = workbench.compose_push_message(failed)
+        self.assertIn("全部失败", title)
+        title, _ = workbench.compose_push_message({"state": "stopped", "question": "q", "results": []})
+        self.assertIn("已停止", title)
+        title, body = workbench.compose_push_message({"state": "error", "question": "q", "error": "炸了"})
+        self.assertIn("未完成", title)
+        self.assertIn("炸了", body)
+        title, body = workbench.compose_push_message({"state": "done", "question": "q", "dir": "out/1-converge",
+                                                     "results": [{"status": "ok"}]})
+        self.assertIn("本轮完成", title)
+        self.assertIn("华山论剑", body)
+
+    def test_push_channels_from_config(self):
+        self.assertEqual(workbench.push_channels({}), [])
+        self.assertEqual(workbench.push_channels({"bark_key": "k"}), ["bark"])
+        self.assertEqual(workbench.push_channels({"ntfy_topic": "t"}), ["ntfy"])
+        self.assertEqual(workbench.push_channels({"webhook_url": "https://x"}), ["webhook"])
+        self.assertEqual(workbench.push_channels({"bark_key": "k", "ntfy_topic": "t", "webhook_url": "u"}),
+                         ["bark", "ntfy", "webhook"])
+
+    def test_load_push_config_reads_file_and_defaults(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "push_config.json"
+            p.write_text(json.dumps({"bark_key": "BK", "ntfy_topic": "tt", "webhook_headers": {"X-A": "1"}}),
+                         encoding="utf-8")
+            with mock.patch.object(workbench, "PUSH_CONFIG_FILE", p):
+                cfg = workbench.load_push_config()
+            self.assertEqual(cfg["bark_key"], "BK")
+            self.assertEqual(cfg["ntfy_topic"], "tt")
+            self.assertEqual(cfg["bark_server"], "https://api.day.app")
+            self.assertEqual(cfg["webhook_headers"], {"X-A": "1"})
+            with mock.patch.object(workbench, "PUSH_CONFIG_FILE", Path(td) / "nope.json"):
+                empty = workbench.load_push_config()
+            self.assertEqual(workbench.push_channels(empty), [])
+
+    def test_send_push_dispatches_channels(self):
+        calls = []
+
+        def fake_http(url, data=None, headers=None, method="POST", timeout=8.0):
+            calls.append((url, data, headers, method))
+            return 200, "ok"
+
+        cfg = {"bark_key": "BK", "bark_server": "https://api.day.app",
+               "ntfy_topic": "my-topic", "ntfy_server": "https://ntfy.sh", "ntfy_token": "ntfy-token",
+               "webhook_url": "https://hook.example/x", "webhook_headers": {"X-Token": "1"},
+               "public_base_url": ""}
+        with mock.patch.object(workbench, "_push_http", side_effect=fake_http):
+            res = workbench.send_push("标题", "正文", "http://192.168.1.5:8765/?k=ABC#/run/x", cfg)
+        self.assertEqual(len(res), 3)
+        self.assertTrue(all(r["ok"] for r in res))
+        # bark 走 GET，URL 里带 key / title / body / 跳转链接
+        bark_url, bark_data, _, bark_method = calls[0]
+        self.assertEqual(bark_method, "GET")
+        self.assertIn("/BK/", bark_url)
+        self.assertIn("group=cloudnest", bark_url)
+        # ntfy 走 POST JSON + Bearer
+        ntfy_url, ntfy_data, ntfy_h, ntfy_method = calls[1]
+        self.assertEqual(ntfy_method, "POST")
+        self.assertEqual(ntfy_h.get("Authorization"), "Bearer ntfy-token")
+        payload = json.loads(ntfy_data.decode("utf-8"))
+        self.assertEqual(payload["topic"], "my-topic")
+        self.assertEqual(payload["title"], "标题")
+        self.assertIn("click", payload)
+        # webhook 走 POST 带自定义头
+        wb_url, wb_data, wb_h, _ = calls[2]
+        self.assertEqual(wb_h.get("X-Token"), "1")
+        self.assertEqual(json.loads(wb_data.decode("utf-8"))["app"], "cloudnest")
+
+    def test_send_push_only_filter(self):
+        called = []
+        with mock.patch.object(workbench, "_push_http", side_effect=lambda url, *a, **k: (called.append(url) or (200, "ok"))):
+            workbench.send_push("t", "b", "", {"bark_key": "k", "ntfy_topic": "t"}, only=["ntfy"])
+        self.assertEqual(len(called), 1)
+        self.assertIn("ntfy", called[0])
+
+    def test_api_push_test_no_channels(self):
+        with mock.patch.object(workbench, "PUSH_CONFIG_FILE", Path(tempfile.gettempdir()) / "cn_nonexistent_push.json"):
+            with self.assertRaises(workbench.WBError) as cm:
+                workbench.api_push_test()
+        self.assertEqual(cm.exception.status, 400)
+        self.assertIn("push_config.json", cm.exception.message)
+
+    def test_api_connect_lan_urls_and_qr(self):
+        old = (workbench.AUTH_ENABLED, workbench.AUTH_TOKEN, workbench.SERVER_PORT, workbench.HOST)
+        try:
+            workbench.AUTH_ENABLED, workbench.AUTH_TOKEN = True, "ABC123"
+            workbench.SERVER_PORT, workbench.HOST = 8765, "0.0.0.0"
+            with mock.patch.object(workbench, "get_lan_ips", return_value=["192.168.1.5"]):
+                d = workbench.api_connect()
+            self.assertTrue(d["ok"])
+            self.assertEqual(d["urls"]["mobile"], ["http://192.168.1.5:8765/m?k=ABC123"])
+            self.assertEqual(d["qr_target"], "http://192.168.1.5:8765/m?k=ABC123")
+            self.assertIn("<svg", d["qr_svg"])
+            self.assertEqual(d["token"], "ABC123")
+            self.assertTrue(d["auth_enabled"])
+            # 没有局域网 IP 且未开口令：不生成二维码
+            workbench.AUTH_ENABLED, workbench.AUTH_TOKEN = False, ""
+            with mock.patch.object(workbench, "get_lan_ips", return_value=[]):
+                d2 = workbench.api_connect()
+            self.assertIsNone(d2["qr_svg"])
+            self.assertFalse(d2["auth_enabled"])
+            self.assertTrue(any("局域网" in t for t in d2["tips"]))
+            self.assertEqual(d2["urls"]["lan"], [])
+        finally:
+            workbench.AUTH_ENABLED, workbench.AUTH_TOKEN, workbench.SERVER_PORT, workbench.HOST = old
+
+    def test_qr_svg_and_ascii(self):
+        svg = workbench.make_qr_svg("http://192.168.1.5:8765/m?k=ABC123")
+        self.assertTrue(svg and "<svg" in svg)
+        ascii_qr = workbench.make_qr_ascii("http://192.168.1.5:8765/m?k=ABC123")
+        self.assertIn("█", ascii_qr)
+
+
+class TestMobileUi(WorkbenchTestBase):
+    @classmethod
+    def setUpClass(cls):
+        cls.ui = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
+        cls.m = (ROOT / "ui" / "m.html").read_text(encoding="utf-8")
+        cls.manifest = json.loads((ROOT / "ui" / "manifest.webmanifest").read_text(encoding="utf-8"))
+        cls.sw = (ROOT / "ui" / "sw.js").read_text(encoding="utf-8")
+
+    def test_index_has_mobile_entry(self):
+        for s in ('rel="manifest"', 'id="connectBtn"', 'id="connectModal"', 'id="connectQr"',
+                  'data-action="open-connect"', 'data-action="push-test"', "手机连接", "X-Auth-Token",
+                  "v2.6.0", "serviceWorker"):
+            self.assertIn(s, self.ui, "index.html 应包含手机端元素：%s" % s)
+
+    def test_mobile_page_self_contained(self):
+        self.assertIn("<!doctype html>", self.m.lower())
+        for s in ("/api/sites", "/api/ask", "/api/progress", "快剑", "请教群侠", "再问一个"):
+            self.assertIn(s, self.m, "m.html 应包含：%s" % s)
+        for bad in ('<script src="http', "<script src='http", '<link rel="stylesheet" href="http',
+                    '@import url(http'):
+            self.assertNotIn(bad, self.m, "手机页不应依赖外部资源：%s" % bad)
+
+    def test_manifest_and_sw(self):
+        self.assertIn("云巢智协", self.manifest["name"])
+        self.assertEqual(self.manifest["start_url"], "/")
+        self.assertEqual(len(self.manifest["icons"]), 3)
+        self.assertIn("cloudnest-shell", self.sw)
+        self.assertIn("/m", self.sw)
+
+    def test_icons_exist(self):
+        for name in ("icon-192.png", "icon-512.png", "apple-touch-icon.png"):
+            p = ROOT / "ui" / name
+            self.assertTrue(p.is_file(), "缺少图标 %s" % name)
+            self.assertTrue(p.read_bytes().startswith(b"\x89PNG"), "%s 应为 PNG" % name)
+
+
+class TestMobileAuthRoutes(WorkbenchTestBase):
+    """: 起真实 WorkbenchServer（绑定 127.0.0.1:0），验证口令中间件与手机端路由。"""
+
+    def setUp(self):
+        super().setUp()
+        self._old = (workbench.AUTH_ENABLED, workbench.AUTH_TOKEN, workbench.SERVER_PORT,
+                     workbench.HOST, workbench.OUT_DIR)
+        self._tmp = tempfile.TemporaryDirectory()
+        workbench.AUTH_ENABLED, workbench.AUTH_TOKEN = True, "TEST12"
+        workbench.HOST = "127.0.0.1"
+        workbench.OUT_DIR = Path(self._tmp.name)
+        self.server = workbench.WorkbenchServer(("127.0.0.1", 0), workbench.Handler)
+        self.port = self.server.server_address[1]
+        workbench.SERVER_PORT = self.port
+        self.thread = __import__("threading").Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+        self.thread.start()
+
+    def tearDown(self):
+        try:
+            self.server.shutdown()
+            self.server.server_close()
+        finally:
+            self._tmp.cleanup()
+            (workbench.AUTH_ENABLED, workbench.AUTH_TOKEN, workbench.SERVER_PORT,
+             workbench.HOST, workbench.OUT_DIR) = self._old
+        super().tearDown()
+
+    def _req(self, path, token=None, cookie=None, method="GET", data=None):
+        import urllib.error
+        import urllib.request
+        url = "http://127.0.0.1:%d%s" % (self.port, path)
+        req = urllib.request.Request(url, method=method)
+        if token:
+            req.add_header("X-Auth-Token", token)
+        if cookie:
+            req.add_header("Cookie", "cn_auth=" + cookie)
+        if data is not None:
+            req.data = json.dumps(data).encode("utf-8")
+            req.add_header("Content-Type", "application/json")
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return r.status, r.read(), dict(r.headers)
+        except urllib.error.HTTPError as e:
+            return e.code, e.read(), dict(e.headers)
+
+    def test_ping_exempt_and_api_protected(self):
+        code, _, _ = self._req("/api/ping")
+        self.assertEqual(code, 200)
+        code, body, _ = self._req("/api/sites")
+        self.assertEqual(code, 401)
+        self.assertTrue(json.loads(body).get("need_auth"))
+        code, _, _ = self._req("/api/sites", token="TEST12")
+        self.assertEqual(code, 200)
+
+    def test_root_401_and_token_cookie(self):
+        code, body, _ = self._req("/")
+        self.assertEqual(code, 401)
+        self.assertIn("输入".encode("utf-8"), body)
+        code, _, headers = self._req("/?k=TEST12")
+        self.assertEqual(code, 200)
+        self.assertIn("cn_auth=TEST12", headers.get("Set-Cookie", ""))
+        code, _, _ = self._req("/?k=WRONG")
+        self.assertEqual(code, 401)
+        code, _, _ = self._req("/", cookie="TEST12")
+        self.assertEqual(code, 200)
+
+    def test_mobile_static_routes_public(self):
+        code, body, _ = self._req("/m")
+        self.assertEqual(code, 200)
+        self.assertIn("手机快问".encode("utf-8"), body)
+        code, _, headers = self._req("/manifest.webmanifest")
+        self.assertEqual(code, 200)
+        self.assertIn("manifest", headers.get("Content-Type", ""))
+        code, body, _ = self._req("/sw.js")
+        self.assertEqual(code, 200)
+        self.assertIn(b"cloudnest-shell", body)
+        code, body, _ = self._req("/icon-192.png")
+        self.assertEqual(code, 200)
+        self.assertTrue(body.startswith(b"\x89PNG"))
+
+    def test_connect_requires_auth(self):
+        code, _, _ = self._req("/api/connect")
+        self.assertEqual(code, 401)
+        code, body, _ = self._req("/api/connect", token="TEST12")
+        self.assertEqual(code, 200)
+        d = json.loads(body)
+        self.assertTrue(d["ok"])
+        self.assertEqual(d["port"], self.port)
+        self.assertEqual(d["token"], "TEST12")
+        self.assertEqual(d["urls"]["local"], "http://127.0.0.1:%d/?k=TEST12" % self.port)
+        self.assertTrue(d["auth_enabled"])
+
+    def test_push_test_route(self):
+        with mock.patch.object(workbench, "PUSH_CONFIG_FILE", Path(self._tmp.name) / "none.json"):
+            code, body, _ = self._req("/api/push/test", token="TEST12", method="POST", data={})
+        self.assertEqual(code, 400)
+        err = json.loads(body)
+        self.assertFalse(err["ok"])
+        self.assertIn("push_config", err["error"])
+        code, _, _ = self._req("/api/push/test", method="POST", data={})
+        self.assertEqual(code, 401)
+
+    def test_ask_requires_auth_and_watcher_hook(self):
+        code, _, _ = self._req("/api/ask", method="POST", data={"question": "x"})
+        self.assertEqual(code, 401)
+        with mock.patch.object(workbench, "start_push_watcher") as m:
+            fake = {"ok": True, "run_id": "20261230-000000", "dir": "out/20261230-000000", "state": "running"}
+            with mock.patch.object(workbench, "api_ask", return_value=fake):
+                code, body, _ = self._req("/api/ask", token="TEST12", method="POST", data={"question": "x"})
+        self.assertEqual(code, 200)
+        self.assertEqual(json.loads(body)["run_id"], "20261230-000000")
+        m.assert_called_once()
+        self.assertEqual(m.call_args[0][0], "20261230-000000")
+
+    def test_auth_disabled_keeps_old_behavior(self):
+        workbench.AUTH_ENABLED, workbench.AUTH_TOKEN = False, ""
+        code, _, _ = self._req("/api/sites")
+        self.assertEqual(code, 200)
+        code, _, _ = self._req("/")
+        self.assertEqual(code, 200)
 
 
 if __name__ == "__main__":
