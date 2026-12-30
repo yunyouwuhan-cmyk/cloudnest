@@ -1,12 +1,12 @@
-# 云巢智协 CloudNest v2.5 · 云AI江湖 · 本地多 AI 武林大会
+# 云巢智协 CloudNest v2.5.1 · 云AI江湖 · 本地多 AI 武林大会
 
 **云巢智协（CloudNest）是「云AI江湖」的本地多 AI 圆桌程序**：在同一个输入框里写一个问题，同时发给 **豆包、腾讯元宝、通义千问、DeepSeek** 四个默认站（Kimi 可随时勾选加入）的网页版 AI，各开一个标签页并发提问、自动抓下回答，汇总成可对比的 Markdown / HTML 报告；全程复用你本人的网页登录态，用专用 Edge，**不装扩展、不调 API、不额外花钱**。一轮四站并发通常 **30–60 秒**。
 
 > 开源仓库：<https://github.com/yunyouwuhan-cmyk/cloudnest> —— 打开后点右上角绿色 **Code → Download ZIP** 即可下载（本机若 github.com 打不开，换能访问 GitHub 的网络下载）。
 
-当前版本 **v2.5**（2026-12-30）。v1 的“四站并发提问”保留；v2 新增：工作台、追问/补跑、批量与模板、来源收集、黄金题回归、历史/看板/导出/清理、逐站体检与失败现场、结果 v2 结构（含阶段耗时与结束原因）；v2.1 新增：**协同收敛（converge 三阶段圆桌）**、**自动裁决报告（共识/分歧/质量评分）**、**快问（--fast）**、**失败现场截图（<site>.fail.png）**、**体检自愈指引**、**验证码/风控秒级快速失败**；v2.2 新增：**converge 全程实时回显（逐站完成即打印，不再静默）**、**默认队伍调整（Kimi 退出默认，可随时勾选）**、**工作台站点管理（新增/移除/启停站点）**；v2.3 新增：**工作台界面换肤「现代国潮武侠插画风」**（白底墨字、朱砂红主色、玄青/鎏金/竹青辅色、手绘毛笔 SVG、零外链图片；江湖话术：门派 / 开坛论剑 / 华山论剑 / 江湖录 / 请教 / 再问 / 快剑 / 再战；功能、DOM id 与 API 不变）；v2.4 新增：**更名「云巢智协（CloudNest）」、定位「云AI江湖」**（界面/文档/命令/目录/快捷方式/技能统一换名），**修复华山论剑/提问进行中误报“这一轮没有生成结果”**（轮次 id 与目录名跨秒不一致，现自动对齐，刷新页面可恢复进行中轮次），**站点可增删后测试自适应**；v2.5 新增：**检查新版本（`python cloudnest.py update-check`；工作台顶栏版本胶囊 + 启动自动检查 + 底部「发现新版本」提示条 + 「复制升级指令」）**、**一键升级脚本 `升级.ps1`**（覆盖程序文件、保留 `profile/` 与 `out/`、装依赖→验版本→跑自测）。
+当前版本 **v2.5.1**（2026-12-30）。v1 的“四站并发提问”保留；v2 新增：工作台、追问/补跑、批量与模板、来源收集、黄金题回归、历史/看板/导出/清理、逐站体检与失败现场、结果 v2 结构（含阶段耗时与结束原因）；v2.1 新增：**协同收敛（converge 三阶段圆桌）**、**自动裁决报告（共识/分歧/质量评分）**、**快问（--fast）**、**失败现场截图（<site>.fail.png）**、**体检自愈指引**、**验证码/风控秒级快速失败**；v2.2 新增：**converge 全程实时回显（逐站完成即打印，不再静默）**、**默认队伍调整（Kimi 退出默认，可随时勾选）**、**工作台站点管理（新增/移除/启停站点）**；v2.3 新增：**工作台界面换肤「现代国潮武侠插画风」**（白底墨字、朱砂红主色、玄青/鎏金/竹青辅色、手绘毛笔 SVG、零外链图片；江湖话术：门派 / 开坛论剑 / 华山论剑 / 江湖录 / 请教 / 再问 / 快剑 / 再战；功能、DOM id 与 API 不变）；v2.4 新增：**更名「云巢智协（CloudNest）」、定位「云AI江湖」**（界面/文档/命令/目录/快捷方式/技能统一换名），**修复华山论剑/提问进行中误报“这一轮没有生成结果”**（轮次 id 与目录名跨秒不一致，现自动对齐，刷新页面可恢复进行中轮次），**站点可增删后测试自适应**；v2.5 新增：**检查新版本（`python cloudnest.py update-check`；工作台顶栏版本胶囊 + 启动自动检查 + 底部「发现新版本」提示条 + 「复制升级指令」）**、**一键升级脚本 `升级.ps1`**（覆盖程序文件、保留 `profile/` 与 `out/`、装依赖→验版本→跑自测）；v2.5.1 新增：**非官方声明与使用须知**（README 专节、工作台页脚、分享文档），明确仅限个人学习研究、不绕过登录/验证码、与各平台无关联。
 
-> 红线先说：**只人工低频使用，一次一轮；遇验证码或登录失效立即停；profile 等同密码不外传；out 里的提问与回答是隐私。** 详见[数据与账号安全](#数据与账号安全)。
+> 红线先说：**只人工低频使用，一次一轮；遇验证码或登录失效立即停；profile 等同密码不外传；out 里的提问与回答是隐私。** 详见[数据与账号安全](#数据与账号安全)；**使用须知见[非官方声明与使用须知](#非官方声明与使用须知)**。
 
 ## 下载与安装（第一次用）
 
@@ -21,14 +21,14 @@
 3. 启动工作台：双击 `启动云巢智协.bat`（自动找 Python；首次运行会自动补装缺少的依赖），或在项目目录执行 `python workbench.py`。
 4. 首次登录：按窗口提示在专用 Edge 里逐个登录豆包 / 腾讯元宝 / 通义千问 / DeepSeek（扫码或手机号，一次即可，登录态保存在本机 `profile/`）。登录完就能在工作台一键“开坛论剑”。
 5. **以后升级（v2.5 起）**：
-   - 工作台启动时会自动静默检查新版本：顶栏版本胶囊显示当前版本（如 `v2.5.0`），发现新版本时底部弹提示条“发现新版本 vX.Y.Z”，点「复制升级指令」发给 DSH，或照下面手动升级；不想看就点「知道了」。
+   - 工作台启动时会自动静默检查新版本：顶栏版本胶囊显示当前版本（如 `v2.5.1`），发现新版本时底部弹提示条“发现新版本 vX.Y.Z”，点「复制升级指令」发给 DSH，或照下面手动升级；不想看就点「知道了」。
    - 或命令行：`python cloudnest.py update-check`（退出码：0=已是最新，3=有新版本，2=检查失败）。
    - 升级步骤：下载新版 ZIP 并解压，在**新版解压目录**里运行（先关掉工作台黑窗；`-Dest` 换成你的安装目录）：
      ```powershell
      powershell -NoProfile -ExecutionPolicy Bypass -File 升级.ps1 -Dest "D:\CloudNest"
      ```
      脚本只覆盖程序文件，**不动 `profile/`、`out/`、`docs/`**，然后装依赖、打印版本、自动跑一遍离线自测。
-   - **注意**：v2.4 及更早版本没有更新检查，需要先按上面手动升级一次到 v2.5，之后才能收到后续版本的提示。
+   - **注意**：v2.4 及更早版本没有更新检查，需要先按上面手动升级到 v2.5 或更新版本，之后才能收到后续版本的提示。
 
 > 公开说明：本仓库**不包含** `profile/`（登录态，等同密码）、`out/`（个人提问与回答）和内部开发文档 `docs/`，它们会在你本机首次运行时自动生成，请不要上传或外传。
 
@@ -93,7 +93,7 @@ python -u cloudnest.py run --question "地理科学的学科价值体现在哪�
 | `board` | 生成历史看板 `out/board.html`（时间/问题/成功数/耗时/标签/链接） | `python cloudnest.py board` |
 | `eval` | 跑黄金题回归（默认 `eval/黄金题.md`），输出到 `out/<时间>-eval/`，并写 `summary.md`/`summary.json` | `python cloudnest.py eval --limit 2` |
 | `clean` | 清理超过 N 天的 `out/` 目录；默认只预览，`--yes` 才真删 | `python cloudnest.py clean --days 30 --dry-run` |
-| `version` | 打印版本号（`云巢智协 CloudNest v2.5.0（schema 2）`）；`--version` 同效 | `python cloudnest.py version` |
+| `version` | 打印版本号（`云巢智协 CloudNest v2.5.1（schema 2）`）；`--version` 同效 | `python cloudnest.py version` |
 | `update-check` | 检查 GitHub 上有没有新版本（对比仓库里的 `VERSION`）；`--json` 输出 JSON；退出码 0=已是最新 / 3=有新版本 / 2=检查失败 | `python cloudnest.py update-check` |
 
 补充：
@@ -189,11 +189,11 @@ python -u cloudnest.py converge --question "……" --skip-critique       # 跳�
 
 ## result.json v2 字段
 
-结果结构以 `result.json` 为唯一真相（`schema_version: 2`；`hive_version` 当前为 `2.5.0`）。
+结果结构以 `result.json` 为唯一真相（`schema_version: 2`；`hive_version` 当前为 `2.5.1`）。
 
 | 字段 | 说明 |
 |---|---|
-| `hive_version` / `schema_version` | `2.5.0` / `2` |
+| `hive_version` / `schema_version` | `2.5.1` / `2` |
 | `time` | 本轮开始时间；`retried_at` 为补跑时间（未补跑为 `null`） |
 | `total_elapsed` | 整轮墙钟耗时（秒） |
 | `question` / `raw_question` | 实际提问文本 / 用户原题（模板展开前） |
@@ -310,7 +310,7 @@ python -u cloudnest.py converge --question "……" --skip-critique       # 跳�
 ```
 CloudNest\
 ├── cloudnest.py               核心 CLI：status / login / check / probe / run / converge / retry / followup / history / export / board / eval / clean / update-check / version
-├── VERSION                    当前版本号（一行，如 2.5.0；`update-check` 拿它和 GitHub 上的同名文件对比）
+├── VERSION                    当前版本号（一行，如 2.5.1；`update-check` 拿它和 GitHub 上的同名文件对比）
 ├── 升级.ps1                   一键升级脚本（把新版程序文件覆盖到安装目录，保留 profile/ 与 out/，装依赖→验版本→自测）
 ├── sites.json                 站点配置（选择器、clean_prefix/clean_cut、captcha_sel 验证码检测、calibrated_at）
 ├── browser_launch.py          拉起专用 Edge（调试端口 9222，profile 在项目目录/profile）
@@ -361,7 +361,7 @@ CloudNest\
 | 报告里标题层级乱了 | 回答内 `#` 会被统一降为 `####` 以免与站点 `##` 混淆，属预期行为。 |
 | 想找旧结果 | `python cloudnest.py history --grep 关键词` 或打开 `out/board.html`；工作台左栏也可点。 |
 | 想清旧结果 | 先 `python cloudnest.py clean --days 30 --dry-run` 看清单，确认后加 `--yes`；只删 `out/` 下超期目录。 |
-| 怎么知道有没有新版本 / 怎么升级 | 工作台顶栏版本胶囊点一下，或 `python cloudnest.py update-check`；有新版本时按“下载与安装”第 5 步跑 `升级.ps1`（保留 `profile/`、`out/`）。v2.4 及更早需先手动升级到 v2.5 一次。 |
+| 怎么知道有没有新版本 / 怎么升级 | 工作台顶栏版本胶囊点一下，或 `python cloudnest.py update-check`；有新版本时按“下载与安装”第 5 步跑 `升级.ps1`（保留 `profile/`、`out/`）。v2.4 及更早需先手动升级到 v2.5 或更新版本一次。 |
 
 ## 实测记录
 
@@ -412,9 +412,24 @@ CloudNest\
 
 **v2.5（2026-12-30）**
 
-- 版本检查：`python cloudnest.py update-check` 联网对比仓库 `VERSION`（先走 GitHub contents API，失败退 raw），退出码 0=已是最新 / 3=有新版本 / 2=检查失败，`--json` 供工作台调用；工作台 `/api/update-check` 带 10 分钟缓存（`?force=1` 强制刷新），顶栏版本胶囊显示 `v2.5.0` 并在启动时自动检查，发现新版时底部弹「发现新版本」提示条，可「复制升级指令」发给 DSH 或按 README 手动升级。
+- 版本检查：`python cloudnest.py update-check` 联网对比仓库 `VERSION`（先走 GitHub contents API，失败退 raw），退出码 0=已是最新 / 3=有新版本 / 2=检查失败，`--json` 供工作台调用；工作台 `/api/update-check` 带 10 分钟缓存（`?force=1` 强制刷新），顶栏版本胶囊显示 `v2.5.1` 并在启动时自动检查，发现新版时底部弹「发现新版本」提示条，可「复制升级指令」发给 DSH 或按 README 手动升级。
 - 一键升级：`升级.ps1`（UTF-8 BOM；`-Dest` 指定安装目录、`-NoTest` 跳过自测）用 robocopy 覆盖程序文件并排除 `profile/`、`out/`、`docs/`、`__pycache__`、`*.log`、`.run.lock`，随后 `pip install -r requirements.txt`、`python cloudnest.py version`、离线自测。实测：临时目录模拟旧安装（`VERSION=2.4.0` + `profile/keep.txt` + `out/keep.txt`）→ 升级后 `cloudnest.py`/`VERSION` 均为 2.5.0，`profile/keep.txt`、`out/keep.txt` 原样保留，293 项自测通过（2 项依赖真实 `out/` 样本的用例自动跳过）。
 - 单测 **293/293**（cloudnest 65、converge 78、report 84、workbench 66）、`py_compile` 四文件 OK、UI 内联脚本 `node --check` OK。
+
+## 非官方声明与使用须知
+
+**非官方声明**：云巢智协（CloudNest）是个人开源学习项目，与豆包、腾讯元宝、通义千问、DeepSeek、Kimi 等 AI 平台及其关联方**没有任何关联、合作、授权或赞助关系**；界面与文档中出现的平台名称仅用于说明兼容性，相关名称与商标归各自权利人所有。本工具**不提供、不代理、不转售**上述平台的任何服务，也不代表上述平台的官方立场。
+
+**使用须知**（使用本工具即表示你已知悉并同意）：
+
+- 仅限**个人学习、研究、非商业用途**；使用前请自行阅读并遵守各 AI 平台的用户协议与隐私政策，由你自行判断自动化访问是否符合其条款。
+- **禁止**：批量或高频抓取、多账号或共享账号轮换、绕过登录/验证码/访问限制、把本工具或抓取结果用于收费服务、转售、代运营或其他商业用途。
+- 本工具**不破解、不绕过任何登录、验证码或风控措施**；遇到验证码、登录失效或风控时程序会停止并提示你人工处理，请遵守提示。
+- 各平台生成的内容，其权利归属与使用限制以各平台规则为准；你生成的提问、回答与报告默认只保存在本机，**请勿公开传播他人生成内容或未经许可的数据**。
+- 因使用本工具产生的任何后果（包括但不限于账号限流、封禁、数据丢失、第三方索赔）由使用者自行承担；作者不承担任何直接或间接责任。
+- 想做到**零条款风险**，请改用各平台**官方 API**（付费、合规、稳定），或手动在各平台网页操作。
+
+本工具按“现状”提供，不附带任何明示或暗示的担保（详见 [LICENSE](LICENSE)）。
 
 ## 许可
 

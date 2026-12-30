@@ -34,7 +34,7 @@ from pathlib import Path
 from string import Template
 
 APP_NAME = "cloudnest-workbench"
-VERSION = "2.5.0"
+VERSION = "2.5.1"
 
 BASE = Path(__file__).resolve().parent
 OUT_DIR = BASE / "out"

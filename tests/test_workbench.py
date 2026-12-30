@@ -1333,13 +1333,23 @@ class TestUpdateUi(WorkbenchTestBase):
             ("/api/update-check", "前端应调用 /api/update-check"),
             ("发现新版本", "更新提示文案应含「发现新版本」"),
             ("复制升级指令", "按钮文案应为「复制升级指令」"),
-            (">v2.5.0<", "顶栏应显示当前版本 v2.5.0"),
+            (">v2.5.1<", "顶栏应显示当前版本 v2.5.1"),
             ("checkUpdate(false)", "boot 时应自动检查一次新版本"),
         ]:
             self.assertIn(needle, html, why)
 
     def test_version_constant(self):
-        self.assertEqual(workbench.VERSION, "2.5.0")
+        self.assertEqual(workbench.VERSION, "2.5.1")
+
+    def test_disclaimer_in_footer(self):
+        html = self._html()
+        for needle, why in [
+            ("非官方个人项目", "页脚应声明非官方个人项目"),
+            ("与各AI平台无关联", "页脚应声明与各平台无关联"),
+            ("仅限个人学习研究", "页脚应限定个人学习研究用途"),
+            ("不绕过登录与验证码", "页脚应声明不绕过登录与验证码"),
+        ]:
+            self.assertIn(needle, html, why)
 
 
 if __name__ == "__main__":

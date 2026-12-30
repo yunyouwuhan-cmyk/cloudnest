@@ -160,10 +160,10 @@ class TestCloudNestModule(CloudNestTestBase):
                          "cloudnest.py 顶部应有 if __name__ == \"__main__\": 保护，import 时不得执行 main")
 
     def test_hive_version_constant(self):
-        # 版本常量 2.5.0
+        # 版本常量 2.5.1
         version = getattr(cloudnest, "VERSION", None)
-        self.assertIsNotNone(version, "cloudnest.py 应暴露 VERSION（2.5.0）常量")
-        self.assertEqual(str(version), "2.5.0")
+        self.assertIsNotNone(version, "cloudnest.py 应暴露 VERSION（2.5.1）常量")
+        self.assertEqual(str(version), "2.5.1")
 
 
 class TestCleanAnswer(CloudNestTestBase):
@@ -464,7 +464,7 @@ class TestCli(CloudNestTestBase):
     def test_version(self):
         p = self.run_cli("--version")
         self.assertEqual(p.returncode, 0, "--version 应退出码 0: %s" % self.out_of(p))
-        self.assertIn("2.5.0", self.out_of(p), "--version 应输出版本 2.5.0")
+        self.assertIn("2.5.1", self.out_of(p), "--version 应输出版本 2.5.1")
 
     def test_update_check_help(self):
         p = self.run_cli("update-check", "--help")

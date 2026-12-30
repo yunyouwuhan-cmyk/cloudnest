@@ -64,7 +64,7 @@ BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))
 import browser_launch  # noqa: E402
 
-VERSION = "2.5.0"
+VERSION = "2.5.1"
 SCHEMA_VERSION = 2
 CDP = "http://127.0.0.1:9222"
 OUT_ROOT = BASE / "out"
