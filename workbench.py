@@ -34,7 +34,7 @@ from pathlib import Path
 from string import Template
 
 APP_NAME = "cloudnest-workbench"
-VERSION = "2.4.0"
+VERSION = "2.5.0"
 
 BASE = Path(__file__).resolve().parent
 OUT_DIR = BASE / "out"
@@ -839,6 +839,52 @@ def _mode_from_name(name: str) -> str:
     """从目录名猜模式（cloudnest 自建目录时 result/progress 里可能没写 mode）。"""
     m = _MODE_SUFFIX_RE.search(str(name or ""))
     return m.group(1) if m else "ask"
+
+
+_UPDATE_CACHE = {"at": 0.0, "info": None}
+UPDATE_CACHE_TTL = 600
+
+
+def api_update_check(force: bool = False) -> dict:
+    """检查有没有新版本：调用 `cloudnest.py update-check --json`，结果缓存 10 分钟。"""
+    now = time.time()
+    if (not force and _UPDATE_CACHE["info"] is not None
+            and now - _UPDATE_CACHE["at"] < UPDATE_CACHE_TTL):
+        info = dict(_UPDATE_CACHE["info"])
+        info["cached"] = True
+        return info
+    info = {
+        "ok": False, "current": VERSION, "latest": "", "has_update": None,
+        "error": "cloudnest.py 还没就绪，暂时查不了新版本", "repo": "", "prompt": "",
+        "checked_at": "",
+    }
+    if CLOUDNEST_SCRIPT.exists():
+        try:
+            r = subprocess.run(
+                _hive_cmd("update-check", "--json", "--timeout", "6"),
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
+                timeout=25, cwd=str(BASE),
+            )
+            out = (r.stdout or "").strip()
+            j = out[out.find("{"):] if "{" in out else ""
+            obj = json.loads(j) if j else None
+            if isinstance(obj, dict) and "current" in obj:
+                info.update(obj)
+                info["ok"] = bool(obj.get("ok"))
+                info["current"] = str(obj.get("current") or VERSION)
+                info["latest"] = str(obj.get("latest") or "")
+                info["has_update"] = (bool(obj.get("has_update"))
+                                      if obj.get("has_update") is not None else None)
+                info["prompt"] = str(obj.get("prompt") or "")
+                info["error"] = str(obj.get("error") or "")
+            else:
+                info["error"] = "当前 cloudnest.py 还不会查新版本（升级到 v2.5+ 才有 update-check）"
+        except Exception as e:
+            info["error"] = f"检查新版本失败：{e}"
+    info["cached"] = False
+    _UPDATE_CACHE["at"] = now
+    _UPDATE_CACHE["info"] = info
+    return dict(info)
 
 
 def scan_runs() -> list[dict]:
@@ -2265,6 +2311,9 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/status":
                 force = (qs.get("refresh") or [""])[0] in ("1", "true", "yes")
                 self._json(get_status(force=force))
+            elif path == "/api/update-check":
+                force = (qs.get("force") or [""])[0] in ("1", "true", "yes")
+                self._json(api_update_check(force=force))
             elif path == "/api/sites":
                 self._json(api_sites_list())
             elif path == "/api/templates":

@@ -7,7 +7,7 @@
 <title>云巢智协 · 云AI江湖 · 多AI武林大会</title>
 <style>
 /* ============================================================
-   云巢智协 · 云AI江湖 — 现代国潮武侠插画风（v2.4）
+   云巢智协 · 云AI江湖 — 现代国潮武侠插画风（v2.5）
    浅纸白底 + 墨黑 + 朱砂红 + 玄青 + 鎏金 + 竹青
    ============================================================ */
 :root{
@@ -202,6 +202,29 @@ body.side-collapsed .menu-btn{display:grid}
 .status-pill.loading .status-refresh{animation:spin 1s linear infinite}
 .status-refresh{width:13px;height:13px;color:var(--mute)}
 .status-pill:hover .status-refresh{color:var(--cinnabar)}
+.version-pill{padding:6px 11px;font-variant-numeric:tabular-nums;color:var(--ink-2);letter-spacing:.4px}
+.version-pill:hover{color:var(--cinnabar)}
+.version-pill.has-update{border-color:rgba(188,55,43,.45);color:var(--cinnabar);background:#fff8f5}
+.update-bar{
+  position:fixed;left:50%;bottom:18px;transform:translateX(-50%);
+  z-index:210;display:none;align-items:center;gap:10px;flex-wrap:wrap;
+  max-width:min(92vw,760px);
+  background:#fffdf9;border:1px solid #e6c9a0;border-left:4px solid var(--cinnabar);
+  border-radius:12px;padding:10px 14px;
+  box-shadow:0 14px 34px -12px rgba(60,30,10,.35);
+  font-size:13px;line-height:1.55;color:var(--ink-2);
+}
+.update-bar.show{display:flex}
+.update-bar .ub-ico{color:var(--cinnabar);flex:none;width:18px;height:18px}
+.update-bar .ub-text{flex:1;min-width:200px}
+.update-bar .ub-btn{
+  flex:none;border:1px solid var(--line);background:#fff;color:var(--ink-2);
+  font-family:inherit;font-size:12px;padding:5px 11px;border-radius:8px;cursor:pointer;transition:.18s;
+}
+.update-bar .ub-btn:hover{border-color:var(--line-2);color:var(--cinnabar)}
+.update-bar .ub-btn.primary{background:var(--cinnabar);border-color:var(--cinnabar);color:#fff}
+.update-bar .ub-btn.primary:hover{filter:brightness(1.06);color:#fff}
+@media (max-width:640px){.update-bar{bottom:10px;padding:8px 10px}}
 .status-text{overflow:hidden;text-overflow:ellipsis}
 .top-ico-btn{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink-3);cursor:pointer;display:grid;place-items:center;flex:none;transition:.18s;box-shadow:0 2px 6px -4px rgba(20,28,34,.25)}
 .top-ico-btn:hover{color:var(--cinnabar);border-color:var(--line-2)}
@@ -1025,6 +1048,9 @@ body.modal-open{overflow:hidden}
         <span class="status-text" id="statusText">检查登录态…</span>
         <svg class="ico status-refresh" viewBox="0 0 24 24"><use href="#i-refresh"/></svg>
       </button>
+      <button type="button" class="status-pill version-pill" id="versionPill" data-action="check-update" title="点击检查新版本" aria-label="检查新版本">
+        <span class="status-text" id="versionText">v2.5.0</span>
+      </button>
     </header>
 
     <main class="scroll">
@@ -1191,6 +1217,14 @@ body.modal-open{overflow:hidden}
 </div>
 
 <div class="toasts" id="toasts" aria-live="assertive"></div>
+
+<!-- v2.5 更新提示（检查到新版本时出现） -->
+<div class="update-bar" id="updateBar" role="status" aria-live="polite">
+  <svg class="ico ub-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>
+  <span class="ub-text" id="updateText"></span>
+  <button type="button" class="ub-btn primary" id="updateCopy" data-action="copy-update-prompt">复制升级指令</button>
+  <button type="button" class="ub-btn" id="updateClose" data-action="dismiss-update">知道了</button>
+</div>
 
 <!-- ============ 站点管理（v2.2）：添加/移除网站、开关默认参与 ============ -->
 <div class="modal-mask" id="sitesModal" hidden>
@@ -3280,6 +3314,15 @@ async function onGlobalClick(e){
     }
     else if (a === 'focus-ask') { focusAsk(); }
     else if (a === 'dismiss-error') { state.runError = null; renderResult(); ensureSeats(); }
+    else if (a === 'check-update') { await checkUpdate(true); }
+    else if (a === 'copy-update-prompt') {
+      if (updateInfo && updateInfo.prompt) await copyText(updateInfo.prompt, '升级指令已复制，直接发给 DSH 即可');
+      else toast('还没拿到升级指令，先点一下右上角版本号重新检查', 'info');
+    }
+    else if (a === 'dismiss-update') {
+      const ub = $('#updateBar');
+      if (ub) ub.classList.remove('show');
+    }
   } catch(err) {
     console.error(err);
     toast((err && err.message) ? err.message : '操作失败', 'error');
@@ -3322,6 +3365,31 @@ function bindEvents(){
 /* ============================================================
    boot
    ============================================================ */
+/* v2.5：检查新版本（GET /api/update-check → cloudnest.py update-check） */
+let updateInfo = null;
+
+function showUpdateBar(info){
+  updateInfo = info;
+  const bar = $('#updateBar'), txt = $('#updateText'), pill = $('#versionPill');
+  if (!bar || !txt) return;
+  txt.textContent = '发现新版本 v' + info.latest + '（当前 v' + info.current + '）：让 DSH 运行升级指令，或重新下载 ZIP 覆盖（保留 profile/、out/）';
+  bar.classList.add('show');
+  if (pill) pill.classList.add('has-update');
+}
+
+async function checkUpdate(force){
+  try {
+    const r = await api('/api/update-check' + (force ? '?force=1' : ''));
+    if (r && r.ok && r.has_update) { showUpdateBar(r); return; }
+    if (force) {
+      if (r && r.ok) toast('已是最新版本 v' + (r.current || ''), 'success');
+      else toast((r && r.error) ? r.error : '检查新版本失败', 'error');
+    }
+  } catch(e) {
+    if (force) toast('检查新版本失败：' + (e && e.message ? e.message : e), 'error');
+  }
+}
+
 async function boot(){
   applySidebarPref();
   bindEvents();
@@ -3334,6 +3402,7 @@ async function boot(){
   updateVenueTimer();
   loadRuns(true);
   loadStatus(false);
+  checkUpdate(false);
   const hashDir = parseHash();
   if (hashDir) openRun(hashDir, { silent: true, scroll: false });
   else resumeRunningRound();

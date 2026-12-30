@@ -21,6 +21,7 @@
   python cloudnest.py board
   python cloudnest.py eval     [--questions eval/黄金题.md] [--limit N] [--timeout 180] [--interval 6]
   python cloudnest.py clean    [--days 30] [--dry-run | --yes]
+  python cloudnest.py update-check [--timeout 8] [--json]
   python cloudnest.py version
 
 原理：用本机 Edge 起一个专用配置（profile 目录，端口 9222，登录态存在里面），
@@ -40,13 +41,16 @@ Playwright 通过 CDP 连上它，每个站点一个标签页并发提问、判�
 """
 import argparse
 import asyncio
+import base64
 import ctypes
 import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import time
+import urllib.request
 import zipfile
 from datetime import datetime
 from pathlib import Path
@@ -60,7 +64,7 @@ BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))
 import browser_launch  # noqa: E402
 
-VERSION = "2.4.0"
+VERSION = "2.5.0"
 SCHEMA_VERSION = 2
 CDP = "http://127.0.0.1:9222"
 OUT_ROOT = BASE / "out"
@@ -2239,6 +2243,117 @@ def cmd_clean(cfg, args):
     return 0
 
 
+# ============ 版本检查（update-check）与更新提示 ============
+
+UPDATE_OWNER = "yunyouwuhan-cmyk"
+UPDATE_REPO = "cloudnest"
+UPDATE_BRANCH = "main"
+UPDATE_API = f"https://api.github.com/repos/{UPDATE_OWNER}/{UPDATE_REPO}"
+UPDATE_URL = f"https://github.com/{UPDATE_OWNER}/{UPDATE_REPO}"
+UPDATE_ZIP = f"https://codeload.github.com/{UPDATE_OWNER}/{UPDATE_REPO}/zip/refs/heads/{UPDATE_BRANCH}"
+
+
+def _http_get_text(url, timeout=8, headers=None):
+    """GET 一段文本：优先系统 curl（兼容 Windows 上的 SSL/代理差异），失败再退回 urllib；都失败返回 None。"""
+    cmd = ["curl", "-fsSL", "--max-time", str(max(1, int(timeout)))]
+    for k, v in (headers or {}).items():
+        cmd += ["-H", f"{k}: {v}"]
+    cmd.append(url)
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout + 5)
+        if r.returncode == 0 and (r.stdout or "").strip():
+            return r.stdout
+    except Exception:
+        pass
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "cloudnest-update-check", **(headers or {})})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.read().decode("utf-8", "replace")
+    except Exception:
+        return None
+
+
+def parse_version(text):
+    """'2.5.0' / 'v2.5' / 'CloudNest v2.5' → (2, 5, 0)；解析不出返回 None。"""
+    m = re.search(r"v?(\d+)(?:\.(\d+))?(?:\.(\d+))?", str(text or "").strip())
+    if not m:
+        return None
+    return tuple(int(x or 0) for x in m.groups())
+
+
+def compare_versions(a, b):
+    """比较版本：a < b 返回 -1，相等 0，a > b 返回 1；解析失败按相等处理。"""
+    ta, tb = parse_version(a), parse_version(b)
+    if ta is None or tb is None:
+        return 0
+    n = max(len(ta), len(tb))
+    ta, tb = ta + (0,) * (n - len(ta)), tb + (0,) * (n - len(tb))
+    return (ta > tb) - (ta < tb)
+
+
+def fetch_latest_version(timeout=8):
+    """取 GitHub 仓库里的最新版本号（VERSION 文件）；几个来源都失败返回 None。"""
+    data = _http_get_text(UPDATE_API + "/contents/VERSION?ref=" + UPDATE_BRANCH, timeout,
+                          headers={"Accept": "application/vnd.github+json"})
+    if data:
+        try:
+            obj = json.loads(data)
+            raw = base64.b64decode(obj.get("content") or "").decode("utf-8", "replace")
+            v = raw.strip().splitlines()[0].strip() if raw.strip() else ""
+            if parse_version(v):
+                return v
+        except Exception:
+            pass
+    for url in (f"https://raw.githubusercontent.com/{UPDATE_OWNER}/{UPDATE_REPO}/{UPDATE_BRANCH}/VERSION",
+                f"https://github.com/{UPDATE_OWNER}/{UPDATE_REPO}/raw/{UPDATE_BRANCH}/VERSION"):
+        data = _http_get_text(url, timeout)
+        if data:
+            v = data.strip().splitlines()[0].strip() if data.strip() else ""
+            if parse_version(v):
+                return v
+    return None
+
+
+def update_check(timeout=8):
+    """检查有没有新版本。返回 dict：ok / current / latest / has_update / error / repo / prompt / checked_at。"""
+    latest = fetch_latest_version(timeout=timeout)
+    info = {
+        "ok": latest is not None, "current": VERSION, "latest": latest or "",
+        "has_update": None, "error": "", "repo": UPDATE_URL, "url": UPDATE_URL, "zip": UPDATE_ZIP,
+        "prompt": "", "checked_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    }
+    if latest is None:
+        info["error"] = "检查失败：连不上 GitHub（或远端还没有 VERSION 文件，稍后再试）"
+        return info
+    info["has_update"] = compare_versions(VERSION, latest) < 0
+    info["prompt"] = (
+        "帮我把「云巢智协 CloudNest」升级到最新版 v{latest}（当前 v{current}）："
+        "下载 https://codeload.github.com/{owner}/{repo}/zip/refs/heads/{branch} 并解压，"
+        "在解压目录里运行：powershell -NoProfile -ExecutionPolicy Bypass -File 升级.ps1 -Dest \"{dest}\" "
+        "（保留 profile/ 与 out/，不要删），完成后把输出发我。"
+    ).format(latest=latest, current=VERSION, owner=UPDATE_OWNER, repo=UPDATE_REPO,
+             branch=UPDATE_BRANCH, dest=str(BASE))
+    return info
+
+
+def cmd_update_check(args):
+    """update-check 子命令：退出码 0=已是最新，3=有新版本，2=检查失败。"""
+    t = getattr(args, "timeout", 8) or 8
+    info = update_check(timeout=t)
+    if getattr(args, "json", False):
+        print(json.dumps(info, ensure_ascii=False, indent=2))
+    elif not info["ok"]:
+        print("版本检查失败：" + info["error"])
+    elif info["has_update"]:
+        print(f"发现新版本 v{info['latest']}（当前 v{info['current']}）→ 建议升级")
+        print("更新方式：" + info["prompt"])
+    else:
+        print(f"云巢智协 v{info['current']} 已是最新版本（远端 v{info['latest']}）")
+    if not info["ok"]:
+        return 2
+    return 3 if info["has_update"] else 0
+
+
 # ---------- CLI ----------
 
 def build_parser():
@@ -2324,6 +2439,9 @@ def build_parser():
     s.add_argument("--days", type=float, default=30)
     s.add_argument("--dry-run", action="store_true")
     s.add_argument("--yes", action="store_true")
+    s = sub.add_parser("update-check", help="检查 GitHub 仓库有没有新版本（退出码：0 已是最新 / 3 有新版本 / 2 检查失败）")
+    s.add_argument("--timeout", type=float, default=8)
+    s.add_argument("--json", action="store_true")
     s = sub.add_parser("version", help="显示版本")
     return p
 
@@ -2334,6 +2452,8 @@ def main(argv=None):
     if a.cmd == "version":
         print(f"云巢智协 CloudNest v{VERSION}（schema {SCHEMA_VERSION}）")
         return 0
+    if a.cmd == "update-check":
+        return cmd_update_check(a)
     cfg = load_config()
     errs = validate_sites(cfg)
     if errs:

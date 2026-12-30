@@ -31,6 +31,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -159,10 +160,10 @@ class TestCloudNestModule(CloudNestTestBase):
                          "cloudnest.py 顶部应有 if __name__ == \"__main__\": 保护，import 时不得执行 main")
 
     def test_hive_version_constant(self):
-        # 版本常量 2.4.0
+        # 版本常量 2.5.0
         version = getattr(cloudnest, "VERSION", None)
-        self.assertIsNotNone(version, "cloudnest.py 应暴露 VERSION（2.4.0）常量")
-        self.assertEqual(str(version), "2.4.0")
+        self.assertIsNotNone(version, "cloudnest.py 应暴露 VERSION（2.5.0）常量")
+        self.assertEqual(str(version), "2.5.0")
 
 
 class TestCleanAnswer(CloudNestTestBase):
@@ -453,6 +454,7 @@ class TestCli(CloudNestTestBase):
         out = self.out_of(p)
         for cmd in ("status", "login", "run", "check", "probe", "history", "export", "board", "eval", "clean", "version"):
             self.assertIn(cmd, out, "cloudnest.py --help 应列出命令/参数: %s" % cmd)
+        self.assertIn("update-check", out, "cloudnest.py --help 应列出 update-check")
         # retry / followup 可能是子命令，也可能是 run 的选项：两处合并检查
         run_help = self.out_of(self.run_cli("run", "--help"))
         combined = out + "\n" + run_help
@@ -462,7 +464,14 @@ class TestCli(CloudNestTestBase):
     def test_version(self):
         p = self.run_cli("--version")
         self.assertEqual(p.returncode, 0, "--version 应退出码 0: %s" % self.out_of(p))
-        self.assertIn("2.4.0", self.out_of(p), "--version 应输出版本 2.4.0")
+        self.assertIn("2.5.0", self.out_of(p), "--version 应输出版本 2.5.0")
+
+    def test_update_check_help(self):
+        p = self.run_cli("update-check", "--help")
+        self.assertEqual(p.returncode, 0, "update-check --help 应退出码 0: %s" % self.out_of(p))
+        out = self.out_of(p)
+        self.assertIn("--timeout", out, "update-check 应支持 --timeout")
+        self.assertIn("--json", out, "update-check 应支持 --json")
 
     def test_check_help(self):
         p = self.run_cli("check", "--help")
@@ -679,6 +688,107 @@ class TestEvalQuestions(unittest.TestCase):
                 continue
             if "<!--" in line or "-->" in line:
                 self.assertRegex(line, r"^<!--.*-->$", "HTML 注释应为独立行: %r" % line)
+
+
+class TestUpdateCheck(CloudNestTestBase):
+    """v2.5：检查新版本（update-check）——全部离线 mock，不联网。"""
+
+    def test_parse_and_compare_versions(self):
+        self.assertEqual(cloudnest.parse_version("2.5.0"), (2, 5, 0))
+        self.assertEqual(cloudnest.parse_version("v2.5"), (2, 5, 0))
+        self.assertIsNone(cloudnest.parse_version("not-a-version"))
+        self.assertEqual(cloudnest.compare_versions("2.5.0", "2.5.0"), 0)
+        self.assertEqual(cloudnest.compare_versions("2.4.0", "2.5.0"), -1)
+        self.assertEqual(cloudnest.compare_versions("2.10.0", "2.9.9"), 1)
+        self.assertEqual(cloudnest.compare_versions("v2.5", "2.5.0"), 0)
+
+    def test_fetch_latest_version_from_contents_api(self):
+        import base64 as _b64
+        payload = json.dumps({"content": _b64.b64encode(b"2.6.0\n").decode()})
+        calls = []
+
+        def fake_get(url, timeout=8, headers=None):
+            calls.append(url)
+            return payload
+
+        with mock.patch.object(cloudnest, "_http_get_text", fake_get):
+            v = cloudnest.fetch_latest_version(timeout=3)
+        self.assertEqual(v, "2.6.0")
+        self.assertEqual(len(calls), 1)
+        self.assertIn("/contents/VERSION", calls[0])
+
+    def test_fetch_latest_version_fallback_raw(self):
+        calls = []
+
+        def fake_get(url, timeout=8, headers=None):
+            calls.append(url)
+            return None if "api.github.com" in url else "2.6.0\n"
+
+        with mock.patch.object(cloudnest, "_http_get_text", fake_get):
+            self.assertEqual(cloudnest.fetch_latest_version(timeout=3), "2.6.0")
+        self.assertGreaterEqual(len(calls), 2)
+
+    def test_fetch_latest_version_none_when_unreachable(self):
+        with mock.patch.object(cloudnest, "_http_get_text", lambda *a, **k: None):
+            self.assertIsNone(cloudnest.fetch_latest_version(timeout=3))
+
+    def test_update_check_up_to_date(self):
+        with mock.patch.object(cloudnest, "fetch_latest_version", lambda timeout=8: cloudnest.VERSION):
+            info = cloudnest.update_check()
+        self.assertTrue(info["ok"])
+        self.assertFalse(info["has_update"])
+        self.assertEqual(info["current"], cloudnest.VERSION)
+        self.assertEqual(info["latest"], cloudnest.VERSION)
+        self.assertIn("升级.ps1", info["prompt"])
+        self.assertTrue(info["checked_at"])
+
+    def test_update_check_has_update_and_prompt(self):
+        with mock.patch.object(cloudnest, "fetch_latest_version", lambda timeout=8: "9.9.9"):
+            info = cloudnest.update_check()
+        self.assertTrue(info["ok"])
+        self.assertTrue(info["has_update"])
+        self.assertEqual(info["latest"], "9.9.9")
+        self.assertIn("9.9.9", info["prompt"])
+        self.assertIn("codeload.github.com", info["prompt"])
+        self.assertIn("升级.ps1", info["prompt"])
+        self.assertIn("profile", info["prompt"])
+
+    def test_update_check_failure(self):
+        with mock.patch.object(cloudnest, "fetch_latest_version", lambda timeout=8: None):
+            info = cloudnest.update_check()
+        self.assertFalse(info["ok"])
+        self.assertIsNone(info["has_update"])
+        self.assertIn("检查失败", info["error"])
+
+    def _run_update_check(self, latest, as_json=False):
+        import contextlib
+        import io
+        from types import SimpleNamespace
+        out = io.StringIO()
+        with mock.patch.object(cloudnest, "fetch_latest_version", lambda timeout=8: latest):
+            with contextlib.redirect_stdout(out):
+                rc = cloudnest.cmd_update_check(SimpleNamespace(timeout=2, json=as_json))
+        return rc, out.getvalue()
+
+    def test_cmd_update_check_exit_codes(self):
+        rc, out = self._run_update_check(cloudnest.VERSION)
+        self.assertEqual(rc, 0)
+        self.assertIn("已是最新版本", out)
+        rc, out = self._run_update_check("9.9.9")
+        self.assertEqual(rc, 3)
+        self.assertIn("发现新版本", out)
+        self.assertIn("升级.ps1", out)
+        rc, out = self._run_update_check(None)
+        self.assertEqual(rc, 2)
+        self.assertIn("版本检查失败", out)
+
+    def test_cmd_update_check_json(self):
+        rc, out = self._run_update_check("9.9.9", as_json=True)
+        self.assertEqual(rc, 3)
+        obj = json.loads(out)
+        for k in ("ok", "current", "latest", "has_update", "prompt"):
+            self.assertIn(k, obj)
+        self.assertTrue(obj["has_update"])
 
 
 if __name__ == "__main__":

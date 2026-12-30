@@ -1253,5 +1253,94 @@ class TestWuxiaThemeUi(WorkbenchTestBase):
             self.assertIn(word, html, "功能词应保留原词：%s" % word)
 
 
+class TestUpdateCheckApi(WorkbenchTestBase):
+    """v2.5：/api/update-check 版本检查（走 cloudnest.py 子进程 + 缓存 + 路由）。"""
+
+    def setUp(self):
+        super().setUp()
+        workbench._UPDATE_CACHE["at"] = 0.0
+        workbench._UPDATE_CACHE["info"] = None
+
+    @staticmethod
+    def _res(rc, stdout):
+        return mock.Mock(returncode=rc, stdout=stdout, stderr="")
+
+    PAYLOAD = {"ok": True, "current": "2.5.0", "latest": "2.6.0", "has_update": True,
+               "error": "", "repo": "https://github.com/yunyouwuhan-cmyk/cloudnest",
+               "zip": "https://codeload.github.com/yunyouwuhan-cmyk/cloudnest/zip/refs/heads/main",
+               "prompt": "升级指令：下载 ZIP 解压后跑 升级.ps1", "checked_at": "2026-12-30 20:00:00"}
+
+    def test_uses_cloudnest_json_and_caches(self):
+        with mock.patch.object(workbench.subprocess, "run",
+                               return_value=self._res(0, json.dumps(self.PAYLOAD))) as m:
+            first = workbench.api_update_check()
+            second = workbench.api_update_check()
+        self.assertEqual(m.call_count, 1, "第二次调用应命中缓存，不再跑子进程")
+        self.assertTrue(first["ok"])
+        self.assertTrue(first["has_update"])
+        self.assertEqual(first["latest"], "2.6.0")
+        self.assertEqual(first["prompt"], self.PAYLOAD["prompt"])
+        self.assertEqual(second["cached"], True)
+        self.assertEqual(second["latest"], "2.6.0")
+        argv = m.call_args[0][0]
+        self.assertIn("update-check", argv)
+        self.assertIn("--json", argv)
+
+    def test_force_bypasses_cache(self):
+        payload = dict(self.PAYLOAD, has_update=False, latest="2.5.0")
+        with mock.patch.object(workbench.subprocess, "run",
+                               return_value=self._res(0, json.dumps(payload))) as m:
+            workbench.api_update_check()
+            workbench.api_update_check(force=True)
+        self.assertEqual(m.call_count, 2)
+
+    def test_old_engine_graceful(self):
+        # 旧 cloudnest.py 不认识 update-check：stdout 为空 → 不抛异常，ok False 带说明
+        with mock.patch.object(workbench.subprocess, "run", return_value=self._res(2, "")):
+            info = workbench.api_update_check()
+        self.assertFalse(info["ok"])
+        self.assertIn("update-check", info["error"])
+
+    def test_route_wired(self):
+        h = object.__new__(workbench.Handler)
+        h.path = "/api/update-check?force=1"
+        sent = []
+        h._json = lambda obj, status=200: sent.append(("json", status, obj))
+        h._err = lambda msg, status=400, **kw: sent.append(("err", status, msg))
+        with mock.patch.object(workbench.subprocess, "run",
+                               return_value=self._res(0, json.dumps(self.PAYLOAD))):
+            h.do_GET()
+        self.assertEqual(sent[0][0], "json")
+        self.assertEqual(sent[0][1], 200)
+        self.assertTrue(sent[0][2]["has_update"])
+        self.assertEqual(sent[0][2]["latest"], "2.6.0")
+
+
+class TestUpdateUi(WorkbenchTestBase):
+    """v2.5：工作台上的版本胶囊 + 更新提示条 + 升级指令复制。"""
+
+    def _html(self):
+        return (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
+
+    def test_update_ui_ids_and_wiring(self):
+        html = self._html()
+        for dom_id in ("versionPill", "versionText", "updateBar", "updateText", "updateCopy", "updateClose"):
+            self.assertEqual(html.count('id="%s"' % dom_id), 1, "更新提示相关 id 应存在且唯一：%s" % dom_id)
+        for needle, why in [
+            ('data-action="check-update"', "版本胶囊应触发检查新版本"),
+            ('data-action="copy-update-prompt"', "更新条应有复制升级指令按钮"),
+            ('data-action="dismiss-update"', "更新条应有关闭按钮"),
+            ("/api/update-check", "前端应调用 /api/update-check"),
+            ("发现新版本", "更新提示文案应含「发现新版本」"),
+            ("复制升级指令", "按钮文案应为「复制升级指令」"),
+            (">v2.5.0<", "顶栏应显示当前版本 v2.5.0"),
+            ("checkUpdate(false)", "boot 时应自动检查一次新版本"),
+        ]:
+            self.assertIn(needle, html, why)
+
+    def test_version_constant(self):
+        self.assertEqual(workbench.VERSION, "2.5.0")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
