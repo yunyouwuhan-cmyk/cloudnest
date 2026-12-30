@@ -1,0 +1,83 @@
+{
+  "_说明": "云巢智协站点配置。改版导致抓不到回答时，先跑 cloudnest.py probe --site <id>，再改这里的选择器：input=输入框；scope=回答所在的消息容器；answer=回答正文（多个节点按顺序拼接）；drop_sel=在提取前删掉的杂项（引用角标、追问建议、视频卡等）；busy=生成中的标志元素。",
+  "sites": [
+    {
+      "id": "doubao",
+      "name": "豆包",
+      "url": "https://www.doubao.com/chat/",
+      "input": "div.tiptap.ProseMirror[contenteditable='true']",
+      "send": "enter",
+      "scope": "",
+      "answer": "[data-testid='receive_message']",
+      "drop_sel": ".message-node-elapsed",
+      "busy": "",
+      "captcha_sel": "#captcha_container",
+      "stable": 4.0,
+      "clean_prefix": "^已完成搜索，找到\\s*\\d+\\s*篇资料\\s*",
+      "clean_cut": [
+        "\\n\\s*(?:相关视频|相关搜索|相关推荐)\\s*\\n",
+        "\\n\\s*(?:腾讯云开发者社区|华为云社区)[^\\n]*"
+      ],
+      "calibrated": true,
+      "calibrated_at": "2026-12-30",
+      "fast": true
+    },
+    {
+      "id": "yuanbao",
+      "name": "腾讯元宝",
+      "url": "https://yuanbao.tencent.com/chat/",
+      "input": "div.ql-editor[contenteditable='true']",
+      "send": "enter",
+      "scope": ".agent-chat__list__item--ai",
+      "answer": ".agent-chat__bubble__content",
+      "drop_sel": ".hyc-follow-up-form",
+      "busy": "",
+      "stable": 4.0,
+      "clean_prefix": "",
+      "clean_cut": [
+        "\\n需要为你画[^\\n]*吗？\\s*",
+        "\\n下载元宝电脑版[^\\n]*"
+      ],
+      "calibrated": true,
+      "calibrated_at": "2026-12-30",
+      "fast": false
+    },
+    {
+      "id": "tongyi",
+      "name": "通义千问",
+      "url": "https://www.qianwen.com/",
+      "input": "div[role='textbox'][aria-multiline='true']",
+      "send": "enter",
+      "scope": "",
+      "answer": ".qk-markdown",
+      "drop_sel": "span[class*='options-item'], [class*='qk-md-has-multi-modal'], [class*='qk-md-paragraph']:has(button), table:not(:has(tbody))",
+      "busy": "button[aria-label=\"停止回答\"]",
+      "stable": 12.0,
+      "clean_prefix": "",
+      "clean_cut": [],
+      "calibrated": true,
+      "calibrated_at": "2026-12-30",
+      "fast": true
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "url": "https://chat.deepseek.com/",
+      "input": "textarea[name='user query'], textarea.ds-scroll-area, textarea#chat-input, div[contenteditable='true'][role='textbox']",
+      "send": "enter",
+      "scope": ".ds-message",
+      "answer": ".ds-assistant-message-main-content",
+      "drop_sel": ".ds-think-content",
+      "busy": "",
+      "captcha_sel": ".ds-shumei-captcha-modal",
+      "stable": 4.0,
+      "drop_clone": [],
+      "clean_prefix": "",
+      "clean_cut": [],
+      "calibrated": true,
+      "calibrated_at": "2026-12-30",
+      "fast": true,
+      "default": true
+    }
+  ]
+}

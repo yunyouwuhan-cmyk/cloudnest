@@ -1,0 +1,159 @@
+{
+  "hive_version": "2.0.0",
+  "schema_version": 2,
+  "time": "2026-12-30 16:30:00",
+  "retried_at": null,
+  "total_elapsed": 120.7,
+  "question": "请用多视角交叉验证的方式回答下面的问题：\n\n从体验、功能、可靠性、扩展性四方面看，云巢智协 v2 最值得优先做的 3 项优化是什么？",
+  "raw_question": "从体验、功能、可靠性、扩展性四方面看，云巢智协 v2 最值得优先做的 3 项优化是什么？",
+  "tag": "回归测试",
+  "mode": "ask",
+  "parent": null,
+  "parent_question": null,
+  "template": "多AI交叉验证",
+  "sites": [
+    "doubao",
+    "yuanbao",
+    "kimi",
+    "tongyi"
+  ],
+  "meta": {
+    "edge": "Edg/159.0.4402.78",
+    "auto_retry": 1,
+    "sites_calibrated_at": {
+      "doubao": "2026-12-30",
+      "yuanbao": "2026-12-30",
+      "kimi": "2026-12-30",
+      "tongyi": "2026-12-30"
+    },
+    "with_sources": true
+  },
+  "results": [
+    {
+      "site": "doubao",
+      "name": "豆包",
+      "status": "ok",
+      "answer": "## 核心结论\n\n“云巢智协”下一步应优先提升可靠性与结果可读性，而不是继续堆功能。\n\n### 1. 优先事项\n\n- 完成判定与截断标注：把“稳定完成”和“超时但已有正文”分开记录。\n- 失败现场留存：保存截图与页面 HTML，站点改版时可快速定位选择器。\n- 报告自包含：结果 HTML 内联样式，离线也能打开分享。\n\n### 2. 方案对比\n\n| 维度 | v1 | v2 |\n|---|---|---|\n| 超时处理 | 直接丢弃 | 保留正文并标记 incomplete |\n| 报告形式 | 仅 Markdown | Markdown + HTML |\n| 历史检索 | 手动翻目录 | history 命令与看板 |\n\n### 3. 示例代码\n\n以下函数演示如何统计成功站点：\n\n```python\ndef ok_count(results):\n    return sum(1 for r in results if r.get(\"status\") == \"ok\")\n```\n\n以上建议按投入产出比排序，建议先做前两项。",
+      "error": "",
+      "elapsed": 21.0,
+      "chars": 465,
+      "end_reason": "stable",
+      "truncated": false,
+      "busy_at_end": false,
+      "attempts": 1,
+      "stages": {
+        "nav": 2.1,
+        "ready": 1.2,
+        "send": 0.6,
+        "generate": 16.8,
+        "extract": 0.3
+      },
+      "url": "https://www.doubao.com/chat/38462870104766466",
+      "conversation_url": "https://www.doubao.com/chat/38462870104766466",
+      "sources": [
+        {
+          "title": "云巢智协 v2 改造规格（内部）",
+          "href": "https://example.com/cloudnest/spec"
+        },
+        {
+          "title": "Markdown 表格语法参考",
+          "href": "https://example.com/guide/markdown-table"
+        }
+      ],
+      "flags": {
+        "has_table": true,
+        "has_code": true,
+        "has_list": true
+      }
+    },
+    {
+      "site": "yuanbao",
+      "name": "腾讯元宝",
+      "status": "incomplete",
+      "answer": "## 回答要点\n\n从体验和可靠性两方面看，云巢智协第一步应当把“结果可信”放在“功能更多”之前。\n\n1. **完成判定**：区分稳定完成、超时截断和页面仍在生成三种情况，避免把半截回答当成完整答案。\n2. **失败现场**：保留截图与页面 HTML，便于站点改版后快速定位选择器。\n3. **报告自包含**：结果 HTML 不依赖外链资源，离线也能查看。\n\n后续还可以考虑批量评测与历史看板，但这三项应当先行。",
+      "error": "页面仍在生成（busy 未消失），已保存部分正文",
+      "elapsed": 120.0,
+      "chars": 203,
+      "end_reason": "busy_left",
+      "truncated": true,
+      "busy_at_end": true,
+      "attempts": 2,
+      "stages": {
+        "nav": 3.2,
+        "ready": 2.4,
+        "send": 0.7,
+        "generate": 113.2,
+        "extract": 0.5
+      },
+      "url": "https://yuanbao.tencent.com/chat/naQivTmsDa/abc123",
+      "conversation_url": "https://yuanbao.tencent.com/chat/naQivTmsDa/abc123",
+      "sources": [
+        {
+          "title": "Playwright Python 文档",
+          "href": "https://playwright.dev/python/docs/intro"
+        }
+      ],
+      "flags": {
+        "has_table": false,
+        "has_code": false,
+        "has_list": true
+      }
+    },
+    {
+      "site": "kimi",
+      "name": "Kimi",
+      "status": "timeout",
+      "answer": "",
+      "error": "等待回答超时（120s），未抓到正文",
+      "elapsed": 120.0,
+      "chars": 0,
+      "end_reason": "timeout",
+      "truncated": false,
+      "busy_at_end": false,
+      "attempts": 2,
+      "stages": {
+        "nav": 3.0,
+        "ready": 2.6,
+        "send": 0.6,
+        "generate": 113.3,
+        "extract": 0.5
+      },
+      "url": "https://www.kimi.com/",
+      "conversation_url": "",
+      "sources": [],
+      "flags": {
+        "has_table": false,
+        "has_code": false,
+        "has_list": false
+      }
+    },
+    {
+      "site": "tongyi",
+      "name": "通义千问",
+      "status": "blocked",
+      "answer": "",
+      "error": "检测到人机验证/安全验证，请手动在专用浏览器中完成验证后重试（python cloudnest.py check）",
+      "elapsed": 6.2,
+      "chars": 0,
+      "end_reason": "blocked",
+      "truncated": false,
+      "busy_at_end": false,
+      "attempts": 1,
+      "stages": {
+        "nav": 1.8,
+        "ready": 1.1,
+        "send": 0.5,
+        "generate": 2.3,
+        "extract": 0.5
+      },
+      "url": "https://www.qianwen.com/",
+      "conversation_url": "",
+      "sources": [],
+      "flags": {
+        "has_table": false,
+        "has_code": false,
+        "has_list": false
+      }
+    }
+  ]
+}
